@@ -223,7 +223,10 @@ def gemini_trends(lang, key):
               "(songs, daily routines, stories, games, animals, colors...), hooks in the first seconds, title styles. "
               "Do not list copyrighted lyrics. Answer in English, max 1200 characters.")
     body = {"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}]}
-    for model in text_models(key)[:3]:
+    # Google-Search grounding has its own small daily quota per model: when the newest models answer 429,
+    # the 2.5 models usually still have searches left
+    models = list(dict.fromkeys(text_models(key)[:3] + ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"]))
+    for model in models:
         try:
             r = gemini_call(model, body, key, timeout=240)
             txt = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])[:1500]
