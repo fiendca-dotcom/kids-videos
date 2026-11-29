@@ -1697,6 +1697,7 @@ CHAPTER_WORDS = {"intro": {"en": "Hello!", "he": "שלום!", "ar": "مرحبا!
                  "letter": {"en": "Letter", "he": "האות", "ar": "حرف"},
                  "bye": {"en": "Goodbye", "he": "להתראות", "ar": "مع السلامة"},
                  "guess": {"en": "Can you guess?", "he": "?תצליחו לנחש", "ar": "هل تستطيع التخمين؟"},
+                 "story": {"en": "Story time!", "he": "!זמן סיפור", "ar": "وقت القصة!"},
                  "full": {"en": "Full video on the channel!", "he": "!הסרטון המלא בערוץ", "ar": "الفيديو الكامل في القناة!"}}
 LAST = {}
 
@@ -1755,20 +1756,30 @@ def thumbnail(scenes, text, path, lang):
 
 def make_short(video, scenes, path, lang, tmp):
     hides = [i for i, s in enumerate(scenes) if s["kind"] == "hide"]
-    if not hides:
-        return None
-    start = scenes[hides[0]]["start"]
-    end = start + 57
-    for i in hides[:3]:
-        j = i + 1
-        if j < len(scenes) and scenes[j]["kind"] == "reveal":
-            e = scenes[j]["start"] + scenes[j]["nf"] / FPS
-            if e - start <= 58:
+    video_end = scenes[-1]["start"] + scenes[-1]["nf"] / FPS
+    if hides:  # riddles: from the first riddle through as many full answers as fit
+        start = scenes[hides[0]]["start"]
+        end = start + 57
+        for i in hides[:3]:
+            j = i + 1
+            if j < len(scenes) and scenes[j]["kind"] == "reveal":
+                e = scenes[j]["start"] + scenes[j]["nf"] / FPS
+                if e - start <= 58:
+                    end = e
+    else:  # stories, songs, lessons: the opening after the intro, cut at the last scene that ends inside 58 s
+        start = scenes[1]["start"] if len(scenes) > 2 else 0.0
+        end = start + 57
+        for sc in scenes[1:]:
+            e = sc["start"] + sc["nf"] / FPS
+            if 25 <= e - start <= 58:
                 end = e
+    end = min(end, video_end)
+    if end - start < 10:
+        return None
     dur = max(10.0, min(58.0, end - start))
     ov = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     L = Letters(lang)
-    for text, y, size in ((CHAPTER_WORDS["guess"].get(lang, "?"), 300, 120), (CHAPTER_WORDS["full"].get(lang, ""), 1640, 70)):
+    for text, y, size in ((CHAPTER_WORDS["guess" if hides else "story"].get(lang, "?"), 300, 120), (CHAPTER_WORDS["full"].get(lang, ""), 1640, 70)):
         line, _ = L.line(text, size, 1000)
         for im, dx in line:
             paste_center(ov, im, 540 + dx, y)
