@@ -2,7 +2,13 @@
 
 Episodes then use these pictures instantly, and the script writer is told which subjects are already illustrated.
     python artlib.py --budget=3000     work for at most 3000 seconds, then stop (the next night continues)
+
+The pictures are made in short-lived worker processes (--max=N pictures each): the big picture model,
+the AI cutter and the quality checker together slowly grow the memory of one long process until the
+runner starves and GitHub loses it ("The hosted runner lost communication with the server").
 """
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -40,8 +46,46 @@ PLACES = [
 ]
 
 
+def arg(name, default):
+    return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
+
+
+def supervise(budget, per_worker=6):
+    """Run workers one after another until the time is up or a worker has nothing left to make."""
+    t0 = time.time()
+    env = dict(os.environ, MALLOC_ARENA_MAX="2")
+    total = 0
+    while True:
+        left = budget - (time.time() - t0)
+        if left < 600:
+            break
+        p = subprocess.Popen([sys.executable, __file__, f"--budget={left:.0f}", f"--max={per_worker}", "--worker"],
+                             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        lines = []
+        for ln in p.stdout:  # pass the worker's log through live
+            sys.stdout.write(ln)
+            sys.stdout.flush()
+            lines.append(ln)
+        code = p.wait()
+        made = next((int(ln.split()[1]) for ln in lines if ln.startswith("Made ")), 0)
+        tried = next((int(ln.split()[1]) for ln in lines if ln.startswith("Tried ")), 0)
+        total += made
+        if code != 0:
+            print(f"worker stopped with code {code}; starting a fresh one", flush=True)
+            if tried == 0:  # died before finishing a single picture: do not loop forever
+                break
+        elif tried == 0:  # nothing left to make tonight
+            break
+    print(f"Night total: {total} pictures in {time.time() - t0:.0f}s", flush=True)
+
+
 def main():
-    budget = float(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--budget=")), 3000))
+    budget = float(arg("budget", 3000))
+    if "--worker" not in sys.argv:
+        return supervise(budget)
+    limit = int(arg("max", 10 ** 6))
+    tried_file = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "artlib_tried.txt"  # shared by tonight's workers
+    tried_before = set(tried_file.read_text().splitlines()) if tried_file.exists() else set()
     import artgen
     import studio
     if not artgen.available():
@@ -68,15 +112,20 @@ def main():
                 queue.append(("item", todo_i.pop(0)))
         if todo_b:
             queue.append(("bg", todo_b.pop(0)))
-    made = 0
+    queue = [q for q in queue if f"{q[0]}:{q[1]}" not in tried_before]  # each picture at most once a night
+    made = tried = 0
     for kind, name in queue:
-        if time.time() - t0 > budget - 300:
+        if time.time() - t0 > budget - 300 or tried >= limit:
             break
         t1 = time.time()
         r = lib.item(name, exact=True, redo=True) if kind == "item" else lib.background(name, exact=True)
         made += r is not None
+        tried += 1
+        with open(tried_file, "a") as f:
+            f.write(f"{kind}:{name}\n")
         print(f"  {kind} '{name}': {'ok' if r is not None else 'failed'} ({time.time() - t1:.0f}s)", flush=True)
     print(f"Made {made} pictures in {time.time() - t0:.0f}s", flush=True)
+    print(f"Tried {tried}", flush=True)
 
 
 if __name__ == "__main__":
