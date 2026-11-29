@@ -1056,6 +1056,9 @@ def _refresh_token(lang=None):
     return raw
 
 
+LAST_UPLOAD = {}  # channelId of the last upload: lets growth.py read our own channel feed
+
+
 def upload(path, title, description, tags, language, privacy="public", category_id="27", thumb=None):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -1089,6 +1092,7 @@ def upload(path, title, description, tags, language, privacy="public", category_
             print("Thumbnail set", flush=True)
         except Exception as e:  # noqa: BLE001
             print("Thumbnail not set (custom thumbnails need a phone-verified channel):", str(e)[:200], flush=True)
+    LAST_UPLOAD["channel_id"] = (response.get("snippet") or {}).get("channelId", "")
     return response["id"]
 
 
@@ -1124,6 +1128,8 @@ def main():
                                  "title": meta["title"], "theme": meta.get("theme", ""),
                                  "date": datetime.date.today().isoformat()})
         state["episode"] = ep
+        if LAST_UPLOAD.get("channel_id"):
+            state["channel_id"] = LAST_UPLOAD["channel_id"]  # for growth.py's own-results (views per format)
         save_state(state_path, state)  # saved right away so a later failure never causes a duplicate upload
         uploaded += 1
         if CONFIG.get("shorts_upload") and meta.get("short") and os.path.exists(meta["short"]):
