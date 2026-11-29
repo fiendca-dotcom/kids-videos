@@ -26,7 +26,6 @@ KIDS_CHANNELS = [
     "UCpYye8D5fFMUPf9nSfgd4bA",  # BabyBus
     "UCG2CL6EUjG8TVT1Tpl9nJdg",  # Ms Rachel
     "UC4NALVCmcmL5ntpV0thoH6w",  # Dave and Ava
-    "UCeTCWDGkW0rZ4bDQ6LJmNYQ",  # Bebefinn
 ]
 FORMAT_INFO = {
     "animals": "animal sounds guessing game (silhouette + sound, then reveal)",
@@ -35,7 +34,8 @@ FORMAT_INFO = {
     "story": "short gentle story with a lesson",
 }
 NS = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/", "yt": "http://www.youtube.com/xml/schemas/2015"}
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+      "Cookie": "CONSENT=YES+cb; SOCS=CAI"}  # skip the EU cookie wall that hides the page data
 
 
 def log(*a):
@@ -73,22 +73,27 @@ def trending(max_age=30, top=15):
 
 
 def channel_id(state):
+    """Our channel id: saved at upload time (bot.LAST_UPLOAD); for older states, read from a video page."""
     if state.get("channel_id"):
         return state["channel_id"]
     for h in reversed(state.get("history", [])):
         vid = h.get("video_id")
         if not vid:
             continue
-        try:
-            html = _get(f"https://www.youtube.com/watch?v={vid}").decode("utf-8", "ignore")
-            m = re.search(r'"channelId":"(UC[\w-]{22})"', html) or re.search(r'"externalId":"(UC[\w-]{22})"', html)
-            if m:
-                state["channel_id"] = m.group(1)
-                log("Our channel:", m.group(1))
-                return m.group(1)
-        except Exception as ex:  # noqa: BLE001
-            log("  channel lookup failed:", str(ex)[:80])
+        for url in (f"https://www.youtube.com/watch?v={vid}&hl=en&persist_hl=1",
+                    f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={vid}&format=json"):
+            try:
+                html = _get(url).decode("utf-8", "ignore")
+                m = (re.search(r'"channelId":"(UC[\w-]{22})"', html) or re.search(r'"externalId":"(UC[\w-]{22})"', html)
+                     or re.search(r'"browseId":"(UC[\w-]{22})"', html) or re.search(r'/channel/(UC[\w-]{22})', html))
+                if m:
+                    state["channel_id"] = m.group(1)
+                    log("Our channel:", m.group(1))
+                    return m.group(1)
+            except Exception as ex:  # noqa: BLE001
+                log("  channel lookup failed:", str(ex)[:80])
         break
+    log("  own channel not found yet: it is saved automatically with the next upload")
     return None
 
 
