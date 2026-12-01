@@ -1,5 +1,5 @@
 {
-  "episode": 5,
+  "episode": 6,
   "history": [
     {
       "episode": 1,
@@ -61,7 +61,23 @@
       "theme": "Christmas Animals",
       "date": "2026-11-29",
       "short_id": "DNY7a0-oGIo"
+    },
+    {
+      "episode": 6,
+      "lang": "en",
+      "format": "letters",
+      "video_id": "2RWH_scTg3w",
+      "title": "Nuni’s Christmas ABCs! | Learn Letters & Holiday Words for Kids",
+      "theme": "Christmas Alphabet",
+      "date": "2026-12-01",
+      "short_id": "egWzYyiYryY"
     }
   ],
-  "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w"
+  "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
+  "format_scores": {
+    "animals": 1.0
+  },
+  "letter_pos": {
+    "en": 4
+  }
 }
