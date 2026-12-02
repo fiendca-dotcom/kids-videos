@@ -29,6 +29,15 @@ jobs:
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install Pillow numpy scipy diffusers transformers accelerate peft safetensors opencv-python-headless rembg onnxruntime
+      - name: More swap (SDXL on CPU needs ~13 GB of the runner's 16 GB)
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile
+          sudo fallocate -l 12G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
       - name: Build picture library
         env:
           ART_XL: "1"

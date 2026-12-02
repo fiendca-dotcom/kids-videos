@@ -50,7 +50,7 @@ def arg(name, default):
     return next((a.split("=", 1)[1] for a in sys.argv if a.startswith(f"--{name}=")), default)
 
 
-def supervise(budget, per_worker=6):
+def supervise(budget, per_worker=3):
     """Run workers one after another until the time is up or a worker has nothing left to make."""
     t0 = time.time()
     env = dict(os.environ, MALLOC_ARENA_MAX="2")
@@ -67,8 +67,10 @@ def supervise(budget, per_worker=6):
             sys.stdout.flush()
             lines.append(ln)
         code = p.wait()
-        made = next((int(ln.split()[1]) for ln in lines if ln.startswith("Made ")), 0)
-        tried = next((int(ln.split()[1]) for ln in lines if ln.startswith("Tried ")), 0)
+        # count finished pictures from the per-picture lines: a worker killed for memory never prints its totals
+        done = [ln for ln in lines if ln.startswith(("  item '", "  bg '"))]
+        made = sum(ln.rstrip().split(": ")[-1].startswith("ok") for ln in done)
+        tried = len(done)
         total += made
         if code != 0:
             print(f"worker stopped with code {code}; starting a fresh one", flush=True)
@@ -84,6 +86,10 @@ def main():
     if "--worker" not in sys.argv:
         return supervise(budget)
     limit = int(arg("max", 10 ** 6))
+    try:  # if memory runs out, the kernel must kill this worker (the supervisor starts a fresh one), not the runner
+        Path("/proc/self/oom_score_adj").write_text("1000")
+    except OSError:
+        pass
     tried_file = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "artlib_tried.txt"  # shared by tonight's workers
     tried_before = set(tried_file.read_text().splitlines()) if tried_file.exists() else set()
     import artgen
