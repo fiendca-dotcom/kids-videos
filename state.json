@@ -1,5 +1,5 @@
 {
-  "episode": 6,
+  "episode": 7,
   "history": [
     {
       "episode": 1,
@@ -71,11 +71,22 @@
       "theme": "Christmas Alphabet",
       "date": "2026-12-01",
       "short_id": "egWzYyiYryY"
+    },
+    {
+      "episode": 7,
+      "lang": "en",
+      "format": "riddles",
+      "video_id": "HckkWH0NWSY",
+      "title": "Who is on Santa’s Sleigh? | Christmas Riddles for Kids with Nuni",
+      "theme": "Santa's Sleigh and Holiday Friends",
+      "date": "2026-12-06",
+      "short_id": "XbtGlssQqKM"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
-    "animals": 1.0
+    "letters": 0.4,
+    "animals": 0.4
   },
   "letter_pos": {
     "en": 4
