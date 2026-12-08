@@ -1,5 +1,5 @@
 {
-  "episode": 7,
+  "episode": 8,
   "history": [
     {
       "episode": 1,
@@ -81,12 +81,23 @@
       "theme": "Santa's Sleigh and Holiday Friends",
       "date": "2026-12-06",
       "short_id": "XbtGlssQqKM"
+    },
+    {
+      "episode": 8,
+      "lang": "en",
+      "format": "story",
+      "video_id": "6LDfEN8_TBU",
+      "title": "Nuni Decorates the Christmas Tree! | Winter Story for Kids",
+      "theme": "decorating the Christmas tree",
+      "date": "2026-12-08",
+      "short_id": "CI_5H5PYPN8"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
-    "letters": 0.4,
-    "animals": 0.4
+    "riddles": 0.0,
+    "letters": 0.3,
+    "animals": 0.3
   },
   "letter_pos": {
     "en": 4
