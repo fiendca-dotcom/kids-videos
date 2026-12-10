@@ -1,5 +1,5 @@
 {
-  "episode": 8,
+  "episode": 9,
   "history": [
     {
       "episode": 1,
@@ -91,12 +91,23 @@
       "theme": "decorating the Christmas tree",
       "date": "2026-12-08",
       "short_id": "CI_5H5PYPN8"
+    },
+    {
+      "episode": 9,
+      "lang": "en",
+      "format": "animals",
+      "video_id": "UiV7U0FMs3Q",
+      "title": "Guess the Bath Time Animal Sounds with Nuni! 🛁🦉",
+      "theme": "Bath time and water animals",
+      "date": "2026-12-10",
+      "short_id": "znbABPyzo5Y"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
+    "story": 0.0,
     "riddles": 0.0,
-    "letters": 0.3,
+    "letters": 0.2,
     "animals": 0.3
   },
   "letter_pos": {
