@@ -1144,7 +1144,9 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print("Short upload failed:", e, flush=True)
     if not dry and not uploaded:
+        # fail the run on purpose, so GitHub emails about the missed episode (state is still saved by the next step)
         print("Nothing was uploaded in this run.", flush=True)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
