@@ -11,6 +11,7 @@ GitHub Actions write an episode with Gemini, illustrate it, voice it, render the
 | `growth.py` | Episode strategy and SEO description/tags |
 | `artgen.py`, `artlib.py` | Local Stable Diffusion art and the cached picture library in `assets/lib` |
 | `coloring.py`, `pixarline.py` | Coloring-book page generation |
+| `anim3d/` | Test: Nuni as a real 3D character, built and animated in code with Blender and rendered free on Actions (no AI video service) |
 | `state.json` | Episode counter and upload history (committed by the bot) |
 
 ## Workflows
@@ -18,6 +19,7 @@ GitHub Actions write an episode with Gemini, illustrate it, voice it, render the
 - **art-library** - nightly, grows the picture library.
 - **check-auth** - checks that the YouTube tokens still work.
 - **coloring-book** - manual, builds coloring pages in 9 shards.
+- **Nuni 3D test render** - renders `anim3d` into a 10 s vertical test clip (artifact `nuni3d-test-video`). Does not upload.
 
 ## Secrets
 `GEMINI_API_KEY`, `MINIMAX_API_KEY` (optional voice), `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (+ `_EN` / `_HE` / `_AR` per channel).
