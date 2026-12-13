@@ -45,6 +45,7 @@ drum
 duck
 duckling
 dump-truck
+egg
 elephant
 fish
 flamingo

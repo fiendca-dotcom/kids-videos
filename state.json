@@ -1,5 +1,5 @@
 {
-  "episode": 9,
+  "episode": 10,
   "history": [
     {
       "episode": 1,
@@ -101,16 +101,26 @@
       "theme": "Bath time and water animals",
       "date": "2026-12-10",
       "short_id": "znbABPyzo5Y"
+    },
+    {
+      "episode": 10,
+      "lang": "en",
+      "format": "letters",
+      "video_id": "L3fOimBr1JM",
+      "title": "Bedtime ABCs with Nuni! | Learn Sleepy Letters",
+      "theme": "bedtime and nighttime routine",
+      "date": "2026-12-13",
+      "short_id": "MQJvOL--5IE"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
-    "story": 0.0,
+    "animals": 0.3,
+    "story": 0.2,
     "riddles": 0.0,
-    "letters": 0.2,
-    "animals": 0.3
+    "letters": 0.2
   },
   "letter_pos": {
-    "en": 4
+    "en": 8
   }
 }
