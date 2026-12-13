@@ -1,0 +1,28 @@
+{
+  "title": "Talk 3D test: the new toy shop",
+  "lang": "he",
+  "fps": 25,
+  "cast": {
+    "noa": {
+      "voice": "he-IL-HilaNeural", "rate": "+4%", "pitch": "+35Hz",
+      "pos": [-0.36, 0, 0], "facing": 24,
+      "hair": {"style": "long", "color": [0.07, 0.03, 0.01], "light": [0.17, 0.08, 0.025]},
+      "outfit": {"kind": "dress", "color": [0.08, 0.5, 0.55], "trim_color": [0.5, 0.32, 0.12], "shoes": "shoe_pink"}
+    },
+    "itai": {
+      "voice": "he-IL-AvriNeural", "rate": "+6%", "pitch": "+45Hz",
+      "pos": [0.36, 0, 0], "facing": -24,
+      "hair": {"style": "curly", "color": [0.012, 0.01, 0.008], "light": [0.08, 0.06, 0.05]},
+      "outfit": {"kind": "shirt", "color": [0.9, 0.38, 0.04], "trim_color": [0.75, 0.25, 0.02], "shoes": "shoe"}
+    }
+  },
+  "lines": [
+    {"who": "noa", "text": "איתי, תראה! פתחו פה חנות צעצועים חדשה!", "emotion": "excited", "react": "surprised"},
+    {"who": "itai", "text": "וואו! בואי נלך לראות!", "emotion": "happy", "react": "happy"},
+    {"who": "noa", "text": "רגע... אין לי כסף.", "emotion": "sad", "react": "thinking"},
+    {"who": "itai", "text": "גם לי אין.", "emotion": "sad", "react": "sad"},
+    {"who": "noa", "text": "אז רק נסתכל בחלון?", "emotion": "thinking", "react": "happy"},
+    {"who": "itai", "text": "סגור! להסתכל זה בחינם!", "emotion": "excited", "react": "happy", "close_up": true}
+  ],
+  "end_emotion": "happy"
+}
