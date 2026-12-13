@@ -11,7 +11,7 @@ GitHub Actions write an episode with Gemini, illustrate it, voice it, render the
 | `growth.py` | Episode strategy and SEO description/tags |
 | `artgen.py`, `artlib.py` | Local Stable Diffusion art and the cached picture library in `assets/lib` |
 | `coloring.py`, `pixarline.py` | Coloring-book page generation |
-| `anim3d/` | Test: Nuni as a real 3D character, built and animated in code with Blender and rendered free on Actions (no AI video service) |
+| `anim3d/` | Test: Nuni and two friends (Pip the bunny, Bo the bear cub) as real 3D characters, built and animated in code with Blender and rendered free on Actions (no AI video service) |
 | `state.json` | Episode counter and upload history (committed by the bot) |
 
 ## Workflows

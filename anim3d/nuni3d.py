@@ -1,11 +1,15 @@
 """Nuni 3D - a free, code-only 3D animation test for the Nuni & Friends channel.
 
-Builds Nuni (the teal baby owl) and a sunny park entirely from Blender primitives, animates a short
-vertical clip and renders it with Cycles on the CPU. No AI video service, no paid API, no on-screen text.
+Builds Nuni (the teal baby owl), two original friends (Pip the lavender bunny and Bo the bear cub) and a
+sunny park entirely from Blender primitives, animates a short vertical clip and renders it with Cycles on
+the CPU. No AI video service, no paid API, no on-screen text.
+
+Story (10 s, two shots): Bo waves hello, Pip hops in pushing a ball, Pip taps it to Nuni, Nuni bumps it
+up to Bo, Bo catches it and all three jump for joy.
 
     pip install bpy==5.3.1            # Blender as a Python module (needs Python 3.13)
     python anim3d/nuni3d.py --out out/nuni3d --start 1 --end 250 --samples 24
-    python anim3d/nuni3d.py --out out/nuni3d --still 120     # one frame, for a quick look
+    python anim3d/nuni3d.py --out out/nuni3d --still 60 180 --scale 25   # a few frames, for a quick look
 
 Frames are written as PNG; anim3d/assemble.py joins them into an MP4 with music.
 """
@@ -121,19 +125,23 @@ def key(o, frame, **props):
         o.keyframe_insert(k, frame=frame)
 
 
-def smooth_all(o):
+def fcurves(o):
+    curves = []
     if o.animation_data and o.animation_data.action:
         act = o.animation_data.action
-        curves = []
         for layer in getattr(act, "layers", []):  # Blender 4.4+ layered actions
             for strip in layer.strips:
                 for bag in strip.channelbags:
                     curves += list(bag.fcurves)
         curves += list(getattr(act, "fcurves", []) or [])
-        for fc in curves:
-            for kp in fc.keyframe_points:
-                kp.interpolation = "BEZIER"
-                kp.easing = "AUTO"
+    return curves
+
+
+def smooth_all(o):
+    for fc in fcurves(o):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.easing = "AUTO"
 
 
 # ----------------------------------------------------------------- Nuni
@@ -277,73 +285,366 @@ def build_world(rng):
     return toy
 
 
+
+
+# ----------------------------------------------------------------- friends
+def make_eyes(prefix, parent, ex, y, z, k, iris_col):
+    """Two big glossy cartoon eyes. k scales them against Nuni's. Returns the blink empties."""
+    white_m = mat(f"{prefix}_white", (0.97, 0.97, 0.95), rough=0.15, coat=1.0)
+    iris_m = mat(f"{prefix}_iris", iris_col, rough=0.2, coat=1.0)
+    pupil_m = mat(f"{prefix}_pupil", (0.01, 0.01, 0.01), rough=0.1, coat=1.0)
+    shine_m = mat(f"{prefix}_shine", (1, 1, 1), emit=6.0)
+    eyes = []
+    for s in (-1, 1):
+        x = ex * s
+        eye = empty(f"{prefix}_eye{s}", (x, y - 0.06 * k, z), parent)
+        ball(f"{prefix}_ew{s}", (x, y, z), (0.32 * k, 0.20 * k, 0.34 * k), white_m, eye)
+        ball(f"{prefix}_ir{s}", (x, y - 0.14 * k, z - 0.01 * k), (0.25 * k, 0.09 * k, 0.27 * k), iris_m, eye)
+        ball(f"{prefix}_pu{s}", (x, y - 0.205 * k, z - 0.01 * k), (0.16 * k, 0.05 * k, 0.18 * k), pupil_m, eye)
+        ball(f"{prefix}_sh{s}", (x + 0.07 * k, y - 0.26 * k, z + 0.09 * k), (0.055 * k, 0.02 * k, 0.055 * k), shine_m, eye, seg=16, subsurf=0)
+        ball(f"{prefix}_sh2{s}", (x - 0.07 * k, y - 0.26 * k, z - 0.09 * k), (0.028 * k, 0.01 * k, 0.028 * k), shine_m, eye, seg=16, subsurf=0)
+        eyes.append(eye)
+    return eyes
+
+
+def build_bunny():
+    """Pip: a small lavender bunny with long floppy ears (an original friend for Nuni)."""
+    fur = fluffy("pip_fur", (0.36, 0.20, 0.66), scale=90, strength=0.18)
+    cream = fluffy("pip_cream", (0.95, 0.80, 0.82), scale=110, strength=0.15)
+    pink = mat("pip_pink", (1.0, 0.35, 0.45), rough=0.4, sss=0.3, coat=0.3)
+    root = empty("pip", (0, 0, 0))
+    hop = empty("pip_hop", (0, 0, 0), root)
+    ball("pip_body", (0, 0, 0.55), (0.55, 0.50, 0.60), fur, hop)
+    ball("pip_belly", (0, -0.25, 0.50), (0.40, 0.30, 0.45), cream, hop)
+    ball("pip_tail", (0, 0.50, 0.40), (0.18, 0.18, 0.18), cream, hop)
+    for s in (-1, 1):
+        ball(f"pip_foot{s}", (0.22 * s, -0.22, 0.07), (0.15, 0.28, 0.08), cream, hop)
+    arms = []
+    for s in (-1, 1):
+        sh = empty(f"pip_sh{s}", (0.45 * s, -0.05, 0.85), hop)
+        ball(f"pip_arm{s}", (0.50 * s, -0.10, 0.62), (0.13, 0.13, 0.24), fur, sh)
+        arms.append(sh)
+    head = empty("pip_head", (0, 0, 1.05), hop)
+    ball("pip_headball", (0, 0, 1.35), (0.62, 0.56, 0.55), fur, head)
+    ball("pip_muzzle", (0, -0.45, 1.22), (0.28, 0.17, 0.17), cream, head)
+    ball("pip_nose", (0, -0.62, 1.32), (0.075, 0.05, 0.055), pink, head, seg=24)
+    for s in (-1, 1):
+        ball(f"pip_cheek{s}", (0.36 * s, -0.46, 1.20), (0.09, 0.03, 0.06), mat(f"pip_ck{s}", (1.0, 0.45, 0.55), rough=0.8), head, seg=24)
+    eyes = make_eyes("pip", head, 0.22, -0.40, 1.47, 0.72, (0.10, 0.22, 0.55))
+    ears = []
+    for s in (-1, 1):
+        e = empty(f"pip_earroot{s}", (0.20 * s, 0.0, 1.78), head)
+        o = ball(f"pip_ear{s}", (0.24 * s, 0.02, 2.22), (0.13, 0.07, 0.48), fur, e)
+        i = ball(f"pip_earin{s}", (0.24 * s, -0.045, 2.22), (0.08, 0.03, 0.36), pink, e)
+        e.rotation_euler = (0, -0.18 * s, 0)
+        ears.append(e)
+    return root, hop, head, arms, ears, eyes
+
+
+def build_bear():
+    """Bo: a round honey-coloured bear cub (an original friend for Nuni)."""
+    fur = fluffy("bo_fur", (0.42, 0.18, 0.05), scale=80, strength=0.2)
+    cream = fluffy("bo_cream", (0.85, 0.60, 0.34), scale=110, strength=0.15)
+    nose_m = mat("bo_nose", (0.03, 0.015, 0.01), rough=0.15, coat=1.0)
+    root = empty("bo", (0, 0, 0))
+    hop = empty("bo_hop", (0, 0, 0), root)
+    ball("bo_body", (0, 0, 0.65), (0.62, 0.55, 0.68), fur, hop)
+    ball("bo_belly", (0, -0.30, 0.60), (0.45, 0.30, 0.50), cream, hop)
+    for s in (-1, 1):
+        ball(f"bo_foot{s}", (0.28 * s, -0.22, 0.12), (0.20, 0.26, 0.14), fur, hop)
+        ball(f"bo_pad{s}", (0.28 * s, -0.46, 0.13), (0.12, 0.04, 0.09), cream, hop, seg=24)
+    arms = []
+    for s in (-1, 1):
+        sh = empty(f"bo_sh{s}", (0.55 * s, -0.05, 1.00), hop)
+        ball(f"bo_arm{s}", (0.62 * s, -0.10, 0.66), (0.17, 0.17, 0.32), fur, sh)
+        arms.append(sh)
+    head = empty("bo_head", (0, 0, 1.20), hop)
+    ball("bo_headball", (0, 0, 1.55), (0.66, 0.60, 0.60), fur, head)
+    ball("bo_muzzle", (0, -0.50, 1.42), (0.30, 0.20, 0.20), cream, head)
+    ball("bo_nose", (0, -0.69, 1.51), (0.09, 0.06, 0.065), nose_m, head, seg=24)
+    for s in (-1, 1):
+        ball(f"bo_ear{s}", (0.45 * s, 0.0, 2.05), (0.20, 0.10, 0.20), fur, head)
+        ball(f"bo_earin{s}", (0.45 * s, -0.07, 2.04), (0.12, 0.05, 0.12), cream, head, seg=24)
+        ball(f"bo_cheek{s}", (0.40 * s, -0.50, 1.40), (0.10, 0.03, 0.07), mat(f"bo_ck{s}", (1.0, 0.45, 0.45), rough=0.8), head, seg=24)
+    eyes = make_eyes("bo", head, 0.24, -0.46, 1.70, 0.68, (0.22, 0.10, 0.03))
+    return root, hop, head, arms, eyes
+
+
+def build_butterfly(name, col):
+    body_m = mat(f"{name}_body", (0.05, 0.03, 0.02), rough=0.5)
+    wing_m = mat(f"{name}_wing", col, rough=0.4, sss=0.3, emit=0.4)
+    root = empty(name, (0, 0, 0))
+    ball(f"{name}_b", (0, 0, 0), (0.025, 0.09, 0.025), body_m, root, seg=16, subsurf=0)
+    wings = []
+    for s in (-1, 1):
+        w = empty(f"{name}_w{s}", (0, 0, 0), root)
+        ball(f"{name}_wa{s}", (0.10 * s, -0.03, 0), (0.10, 0.08, 0.008), wing_m, w, seg=24, subsurf=0)
+        ball(f"{name}_wb{s}", (0.07 * s, 0.07, 0), (0.07, 0.06, 0.008), wing_m, w, seg=24, subsurf=0)
+        wings.append(w)
+    return root, wings
+
+
+def build_details(rng):
+    """Clouds, a bench with balloons, short grass blades and butterflies."""
+    cloud_m = mat("cloud", (1, 1, 1), rough=1.0, spec=0.0, sss=0.3, emit=0.25)
+    for cx, cy, cz, s in [(-30, 85, 24, 1.0), (10, 95, 30, 1.3), (40, 80, 20, 0.9), (-5, 70, 14, 0.7)]:
+        for k in range(7):
+            r = rng.uniform(3, 5.5) * s
+            ball("cloud", (cx + rng.uniform(-8, 8) * s, cy + rng.uniform(-2, 2), cz + rng.uniform(-1.5, 2) * s),
+                 (r * 1.3, r * 0.7, r), cloud_m, seg=24)
+
+    wood = mat("bench_wood", (0.42, 0.16, 0.05), rough=0.6, coat=0.2)
+    iron = mat("bench_iron", (0.05, 0.08, 0.06), rough=0.4)
+    bench = empty("bench", (-2.9, 3.4, 0))
+    for dz, dy, rx in [(0.55, -0.20, 0), (0.55, 0.0, 0), (0.55, 0.20, 0), (0.95, 0.33, 0.25), (1.20, 0.38, 0.25)]:
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(-2.9, 3.4 + dy, dz), rotation=(rx, 0, 0))
+        o = bpy.context.object
+        o.scale = (1.8, 0.17, 0.06)
+        b = o.modifiers.new("b", "BEVEL")
+        b.width, b.segments = 0.02, 2
+        o.data.materials.append(wood)
+        keep(o, bench)
+    for x in (-0.8, 0.8):
+        for y in (-0.2, 0.3):
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.55, location=(-2.9 + x, 3.4 + y, 0.27))
+            bpy.context.object.data.materials.append(iron)
+            keep(bpy.context.object, bench)
+    bench.rotation_euler = (0, 0, math.radians(12))
+
+    string_m = mat("string", (0.9, 0.9, 0.9), rough=0.6)
+    balloons = []
+    for k, (col, dx, h) in enumerate([((0.9, 0.05, 0.08), -0.25, 2.3), ((1.0, 0.7, 0.05), 0.0, 2.6), ((0.08, 0.35, 0.95), 0.22, 2.2)]):
+        e = empty(f"balloon{k}", (-2.0, 3.5, 0.6))
+        bm = mat(f"balloon{k}", col, rough=0.15, sss=0.2, coat=1.0)
+        ball(f"bal{k}", (-2.0 + dx, 3.5, 0.6 + h), (0.26, 0.26, 0.32), bm, e)
+        cone(f"knot{k}", (-2.0 + dx, 3.5, 0.6 + h - 0.33), 0.04, 0.0, 0.07, bm, rot=(math.pi, 0, 0), parent=e)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.006, depth=h - 0.35, vertices=8,
+                                            location=(-2.0 + dx / 2, 3.5, 0.6 + (h - 0.35) / 2),
+                                            rotation=(0, math.atan2(dx, h - 0.35), 0))
+        bpy.context.object.data.materials.append(string_m)
+        keep(bpy.context.object, e)
+        balloons.append(e)
+
+    # short grass blades over the area the cameras see, as hair strands (cheap in Cycles)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -0.5, 0.001))
+    patch = bpy.context.object
+    patch.name = "grass_blades"
+    patch.scale = (12, 13, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    blade_m = mat("blade", (0.06, 0.32, 0.03), rough=0.6, sss=0.2)
+    patch.data.materials.append(blade_m)
+    patch.hide_render = False
+    mod = patch.modifiers.new("hair", "PARTICLE_SYSTEM")
+    ps = mod.particle_system.settings
+    ps.type = "HAIR"
+    ps.count = 300000
+    ps.hair_length = 0.075
+    ps.use_advanced_hair = True
+    ps.factor_random = 0.04
+    ps.brownian_factor = 0.01
+    ps.length_random = 0.6
+    ps.root_radius = 0.6
+    ps.tip_radius = 0.0
+    ps.radius_scale = 0.02
+    ps.material = 1
+    ps.use_emit_random = True
+    mod.particle_system.seed = 3
+    patch.show_instancer_for_render = False
+
+    flies = [build_butterfly("fly0", (1.0, 0.65, 0.05)), build_butterfly("fly1", (0.95, 0.35, 0.75))]
+    return balloons, flies
+
+
 # ----------------------------------------------------------------- animation
-def animate(root, hop, head, wings, eyes, toy):
-    # shot 1 (1-125): Nuni stands, looks around, blinks, the ball rolls in from the right
-    key(root, 1, location=(0, 0, 0), rotation_euler=(0, 0, 0))
-    key(head, 1, rotation_euler=(0, 0, 0))
-    key(head, 30, rotation_euler=(0, 0.12, math.radians(-25)))   # look left
-    key(head, 55, rotation_euler=(0, -0.12, math.radians(25)))   # look right
-    key(head, 75, rotation_euler=(0, -0.20, math.radians(28)))   # curious tilt at the ball
-    key(head, 100, rotation_euler=(0, 0.05, math.radians(15)))
-    # breathing / idle bob
-    for f in range(1, CLIP_FRAMES + 1, 12):
+def hop_keys(hop, f0, h=0.75):
+    """A cartoon hop that takes off at f0: crouch, stretch, air, squash on landing."""
+    key(hop, f0 - 4, location=(0, 0, 0), scale=(1.12, 1.12, 0.82))
+    key(hop, f0 + 2, location=(0, 0, 0), scale=(0.9, 0.9, 1.18))
+    key(hop, f0 + 8, location=(0, 0, h), scale=(0.97, 0.97, 1.05))
+    key(hop, f0 + 14, location=(0, 0, 0), scale=(1.15, 1.15, 0.80))
+    key(hop, f0 + 19, location=(0, 0, 0), scale=(1, 1, 1))
+
+
+def breathe(hop, hops, phase=0):
+    for f in range(1 + phase, CLIP_FRAMES + 1, 12):
+        if any(f0 - 8 <= f <= f0 + 24 for f0 in hops):
+            continue
         s = 1 + 0.025 * math.sin(f / 12 * math.pi)
         key(hop, f, scale=(1 / math.sqrt(s), 1 / math.sqrt(s), s))
-    # ball rolls in and stops near Nuni
-    key(toy, 1, location=(5.0, 0.2, 0.35), rotation_euler=(0, 0, 0))
-    key(toy, 60, location=(5.0, 0.2, 0.35), rotation_euler=(0, 0, 0))
-    key(toy, 100, location=(1.95, -0.4, 0.35), rotation_euler=(0, -8.5, 0))
-    key(toy, 112, location=(1.8, -0.42, 0.35), rotation_euler=(0, -9.0, 0))
+    key(hop, 1, location=(0, 0, 0))
 
-    # shot 2 (126-250): two happy hops to the ball, wings flapping, then a little spin of joy
-    key(root, 126, location=(0, 0, 0), rotation_euler=(0, 0, 0))
-    key(root, 138, rotation_euler=(0, 0, math.radians(18)))
-    hops = [(140, 0.4), (165, 0.8)]
-    for f0, x in hops:
-        key(hop, f0 - 4, location=(0, 0, 0), scale=(1.12, 1.12, 0.82))        # crouch
-        key(hop, f0 + 2, location=(0, 0, 0.0), scale=(0.9, 0.9, 1.18))        # push off
-        key(hop, f0 + 8, location=(0, 0, 0.75), scale=(0.97, 0.97, 1.05))     # top
-        key(hop, f0 + 14, location=(0, 0, 0.0), scale=(1.15, 1.15, 0.80))     # land
-        key(hop, f0 + 19, location=(0, 0, 0), scale=(1, 1, 1))
-        key(root, f0 + 14, location=(x, -0.15, 0))
-    key(root, 185, rotation_euler=(0, 0, math.radians(18)))
-    key(root, 205, rotation_euler=(0, 0, math.radians(18 + 360)))           # spin
-    key(root, 225, rotation_euler=(0, 0, math.radians(360 + 12)))
-    key(head, 140, rotation_euler=(0, 0, math.radians(5)))
-    key(head, 210, rotation_euler=(0, 0.15, 0))
-    key(head, 235, rotation_euler=(0, -0.10, math.radians(-8)))
-    # the ball gets a nudge after the second hop
-    key(toy, 179, location=(1.8, -0.42, 0.35), rotation_euler=(0, -9.0, 0))
-    key(toy, 215, location=(3.4, -1.3, 0.35), rotation_euler=(-3, -13.5, 0))
 
-    # wings: small idle sway, fast happy flaps in shot 2
-    for s, w in zip((-1, 1), wings):
-        key(w, 1, rotation_euler=(0, 0, 0))
-        for f in range(1, 126, 25):
-            key(w, f, rotation_euler=(0, s * 0.06 * ((f // 25) % 2), 0))
-        for f in range(126, 250, 4):
-            up = (f // 4) % 2 == 0 and 136 <= f <= 230
-            key(w, f, rotation_euler=(0.2 if up else 0, s * (1.1 if up else 0.15), 0))
-
-    # blinks
+def blinks(eyes, frames):
     for eye in eyes:
         key(eye, 1, scale=(1, 1, 1))
-        for f in (20, 88, 150, 232):
+        for f in frames:
             key(eye, f - 2, scale=(1, 1, 1))
             key(eye, f, scale=(1, 1, 0.08))
             key(eye, f + 3, scale=(1, 1, 1))
 
-    for o in (root, hop, head, toy, *wings, *eyes):
+
+# story beats (frames)
+PIP_HOPS = (50, 66, 82)       # Pip hops in, pushing the ball
+BALL_ROLL = 52
+PIP_NUDGE = 134               # Pip taps the ball over to Nuni
+NUNI_HOPS = (140, 158)        # a happy hop, then a hop that bumps the ball up to Bo
+BALL_FLY = 160
+BO_CATCH = 182
+CHEER = (200, 222)            # everyone jumps for joy
+NUNI_SPIN = 200
+
+NUNI = (0, -0.3)             # Nuni in front, Bo back left, Pip ends up back right
+BO = (-1.35, 0.7)
+HOLD = (BO[0], BO[1] - 0.62, 0.92)   # where Bo holds the ball
+
+
+def animate(nuni, pip, bo, toy, balloons, flies):
+    n_root, n_hop, n_head, n_wings, n_eyes = nuni
+    p_root, p_hop, p_head, p_arms, p_ears, p_eyes = pip
+    b_root, b_hop, b_head, b_arms, b_eyes = bo
+
+    # ---- Nuni: stands in the middle, watches Bo wave, then Pip and the ball
+    key(n_root, 1, location=(*NUNI, 0), rotation_euler=(0, 0, 0))
+    key(n_head, 1, rotation_euler=(0, 0, math.radians(-10)))
+    key(n_head, 22, rotation_euler=(0, 0.12, math.radians(-30)))   # looks at Bo waving
+    key(n_head, 42, rotation_euler=(0, 0.10, math.radians(-26)))
+    key(n_head, 58, rotation_euler=(0, -0.15, math.radians(28)))   # hears Pip coming
+    key(n_head, 95, rotation_euler=(0, -0.20, math.radians(22)))
+    key(n_head, 112, rotation_euler=(0, 0.05, math.radians(12)))   # looks down at the ball
+    breathe(n_hop, (*NUNI_HOPS, *CHEER))
+    for f0 in NUNI_HOPS:
+        hop_keys(n_hop, f0, 0.55)
+    key(n_head, 150, rotation_euler=(0, -0.10, math.radians(14)))
+    key(n_head, 166, rotation_euler=(0, 0.10, math.radians(-15)))
+    key(n_head, 178, rotation_euler=(0, 0.15, math.radians(-35)))  # follows the ball to Bo
+    key(n_head, 195, rotation_euler=(0, 0.05, math.radians(-20)))
+    hop_keys(n_hop, CHEER[0], 0.8)
+    key(n_root, NUNI_SPIN - 2, rotation_euler=(0, 0, 0))
+    key(n_root, NUNI_SPIN + 18, rotation_euler=(0, 0, math.radians(360)))  # a spin of joy
+    key(n_head, 225, rotation_euler=(0, 0.12, 0))
+    key(n_head, 245, rotation_euler=(0, -0.08, math.radians(-6)))
+    for s, w in zip((-1, 1), n_wings):
+        key(w, 1, rotation_euler=(0, 0, 0))
+        for f in range(1, 150, 25):
+            key(w, f, rotation_euler=(0, s * 0.06 * ((f // 25) % 2), 0))
+        for f in range(150, 250, 4):
+            up = (f // 4) % 2 == 0 and (154 <= f <= 172 or 196 <= f <= 236)
+            key(w, f, rotation_euler=(0.2 if up else 0, s * (1.1 if up else 0.15), 0))
+    blinks(n_eyes, (20, 88, 128, 232))
+
+    # ---- Pip: hops in from the right behind the ball, nudges it to Nuni, cheers
+    key(p_root, 1, location=(3.65, 0.6, 0), rotation_euler=(0, 0, math.radians(-60)))
+    xs = (2.9, 2.15, 1.4)
+    for f0, x in zip(PIP_HOPS, xs):
+        hop_keys(p_hop, f0, 0.5)
+        key(p_root, f0 + 1, location=(x + 0.75, 0.6, 0))
+        key(p_root, f0 + 14, location=(x, 0.6, 0))
+    key(p_root, 100, rotation_euler=(0, 0, math.radians(-60)))
+    key(p_root, 112, rotation_euler=(0, 0, math.radians(-28)))
+    breathe(p_hop, (*PIP_HOPS, *CHEER), phase=5)
+    for s, e in zip((-1, 1), p_ears):  # ears flop on every hop and wiggle now and then
+        key(e, 1, rotation_euler=(0, -0.18 * s, 0))
+        for f0 in (*PIP_HOPS, *CHEER):
+            key(e, f0 + 4, rotation_euler=(0.5, -0.30 * s, 0))
+            key(e, f0 + 12, rotation_euler=(-0.15, -0.12 * s, 0))
+            key(e, f0 + 20, rotation_euler=(0, -0.18 * s, 0))
+        key(e, 118, rotation_euler=(0, -0.18 * s, 0))
+        key(e, 121, rotation_euler=(0, -0.45 * s, 0))
+        key(e, 125, rotation_euler=(0, -0.18 * s, 0))
+    key(p_head, 1, rotation_euler=(0, 0, 0))
+    key(p_head, 100, rotation_euler=(0, 0, 0))
+    key(p_head, 115, rotation_euler=(0, 0.15, math.radians(-10)))
+    key(p_head, 178, rotation_euler=(0, 0.1, math.radians(-30)))
+    key(p_head, 196, rotation_euler=(0, 0, 0))
+    for s, a in zip((-1, 1), p_arms):
+        key(a, 1, rotation_euler=(0, 0, 0))
+        key(a, PIP_NUDGE - 6, rotation_euler=(0, 0, 0))
+        key(a, PIP_NUDGE, rotation_euler=(-1.2 if s < 0 else 0, 0, 0))     # taps the ball
+        key(a, PIP_NUDGE + 8, rotation_euler=(0, 0, 0))
+        key(a, CHEER[0] - 2, rotation_euler=(0, 0, 0))
+        key(a, CHEER[0] + 6, rotation_euler=(0, s * -2.4, 0))              # arms up
+        key(a, CHEER[1] + 16, rotation_euler=(0, s * -2.2, 0))
+        key(a, 248, rotation_euler=(0, s * -0.3, 0))
+    for f0 in CHEER:
+        hop_keys(p_hop, f0 + 4, 0.6)
+    blinks(p_eyes, (40, 140, 214))
+
+    # ---- Bo: waves hello, catches the ball, jumps with it
+    key(b_root, 1, location=(BO[0], BO[1], 0), rotation_euler=(0, 0, math.radians(22)))
+    key(b_root, 150, rotation_euler=(0, 0, math.radians(22)))
+    key(b_root, 168, rotation_euler=(0, 0, 0))
+    breathe(b_hop, CHEER, phase=9)
+    for s, a in zip((-1, 1), b_arms):
+        key(a, 1, rotation_euler=(0, 0, 0))
+    wave = b_arms[0]  # the outer arm, so Nuni doesn't hide it
+    key(wave, 6, rotation_euler=(0, 0, 0))
+    for k, f in enumerate(range(12, 46, 5)):
+        key(wave, f, rotation_euler=(0, 2.4 if k % 2 == 0 else 1.9, 0))
+    key(wave, 54, rotation_euler=(0, 0, 0))
+    for a in b_arms:
+        key(a, 166, rotation_euler=(0, 0, 0))
+        key(a, 176, rotation_euler=(-1.45, 0, 0))   # arms out to catch
+        key(a, 240, rotation_euler=(-1.45, 0, 0))
+        key(a, 250, rotation_euler=(-1.2, 0, 0))
+    key(b_head, 1, rotation_euler=(0, 0.1, 0))
+    key(b_head, 30, rotation_euler=(0, -0.12, 0))
+    key(b_head, 150, rotation_euler=(0, 0, math.radians(8)))
+    key(b_head, 170, rotation_euler=(0, 0.12, math.radians(15)))   # watches the ball come
+    key(b_head, 190, rotation_euler=(0, 0, 0))
+    for f0 in CHEER:
+        hop_keys(b_hop, f0 + 8, 0.45)
+    blinks(b_eyes, (62, 118, 192, 240))
+
+    # ---- the ball
+    key(toy, 1, location=(4.4, -0.4, 0.35), rotation_euler=(0, 0, 0))
+    key(toy, BALL_ROLL - 4, location=(3.3, -0.4, 0.35), rotation_euler=(0, 0, 0))
+    key(toy, 100, location=(1.3, -0.4, 0.35), rotation_euler=(0, -5.7, 0))
+    key(toy, PIP_NUDGE, location=(1.3, -0.4, 0.35), rotation_euler=(0, -5.7, 0))
+    key(toy, 154, location=(0.45, -1.38, 0.35), rotation_euler=(2.8, -8.1, 0))
+    key(toy, BALL_FLY, location=(0.42, -1.4, 0.38), rotation_euler=(2.8, -8.2, 0))
+    key(toy, 171, location=(-0.85, -0.85, 2.5), rotation_euler=(3.8, -11, 0))   # up and over Nuni's head
+    key(toy, BO_CATCH, location=HOLD, rotation_euler=(2.0, -15, 0))
+    key(toy, BO_CATCH + 3, location=(HOLD[0], HOLD[1], HOLD[2] - 0.05), rotation_euler=(2.0, -15, 0))
+    key(toy, BO_CATCH + 7, location=HOLD, rotation_euler=(2.0, -15, 0))
+    for f0 in CHEER:  # rides along on Bo's jumps
+        b = f0 + 8
+        for df, dz in ((-4, -0.12), (2, 0.05), (8, 0.45), (14, -0.12), (19, 0)):
+            key(toy, b + df, location=(HOLD[0], HOLD[1], HOLD[2] + dz), rotation_euler=(2.0, -15, 0))
+
+    # ---- balloons bob, butterflies flutter across
+    for k, e in enumerate(balloons):
+        for f in range(1, CLIP_FRAMES + 1, 30):
+            ph = f / 30 + k * 1.7
+            key(e, f, rotation_euler=(0.05 * math.sin(ph), 0.06 * math.cos(ph * 1.3), 0.0))
+    paths = [((-3.2, 2.2, 1.6), (3.4, 1.2, 2.4)), ((2.8, 2.6, 2.6), (-2.6, 1.8, 1.4))]
+    for (root, wings), (a, b) in zip(flies, paths):
+        for f in range(1, CLIP_FRAMES + 1, 10):
+            t = (f - 1) / (CLIP_FRAMES - 1)
+            p = [a[i] + (b[i] - a[i]) * t for i in range(3)]
+            p[2] += 0.25 * math.sin(f / 9)
+            p[1] += 0.3 * math.sin(f / 23)
+            heading = math.atan2(b[1] - a[1], b[0] - a[0]) - math.pi / 2 + 0.3 * math.sin(f / 11)
+            key(root, f, location=p, rotation_euler=(0.3, 0, heading))
+        for s, w in zip((-1, 1), wings):
+            for f in range(1, CLIP_FRAMES + 1, 2):
+                up = (f // 2) % 2 == 0
+                key(w, f, rotation_euler=(0, s * (-1.1 if up else 0.2), 0))
+
+    for o in bpy.data.objects:
         smooth_all(o)
 
 
-def cameras(root):
-    # the cameras aim at a point that follows Nuni (not the hops), so framing stays steady
+def cameras():
+    # the cameras aim at a point between the friends, so all three stay in the frame
     aim = bpy.data.objects.new("aim", None)
     bpy.context.collection.objects.link(aim)
-    aim.parent = root
-    aim.location = (0, 0, 1.3)
+    key(aim, 1, location=(0.0, 0.2, 1.45))
+    key(aim, CUT - 1, location=(0.05, 0.2, 1.4))
+    key(aim, CUT, location=(-0.2, 0.1, 1.5))
+    key(aim, CLIP_FRAMES, location=(-0.25, 0.1, 1.6))
+    for fc in fcurves(aim):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
 
     def cam(name, lens):
         bpy.ops.object.camera_add()
@@ -351,19 +652,19 @@ def cameras(root):
         c.name = name
         c.data.lens = lens
         c.data.dof.use_dof = True
-        c.data.dof.aperture_fstop = 2.0
+        c.data.dof.aperture_fstop = 2.8
         c.data.dof.focus_object = aim
         t = c.constraints.new("TRACK_TO")
         t.target = aim
         t.track_axis, t.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
         return c
 
-    c1 = cam("cam_wide", 35)
-    key(c1, 1, location=(0.8, -8.0, 2.1))
-    key(c1, 125, location=(0.3, -6.0, 1.7))  # slow push in
-    c2 = cam("cam_side", 32)
-    key(c2, 126, location=(3.2, -6.6, 1.1))
-    key(c2, 250, location=(2.4, -6.0, 1.3))  # gentle follow
+    c1 = cam("cam_wide", 32)
+    key(c1, 1, location=(0.3, -7.3, 1.2))
+    key(c1, CUT - 1, location=(0.15, -6.3, 1.2))  # slow push in
+    c2 = cam("cam_low", 32)
+    key(c2, CUT, location=(0.8, -6.6, 0.8))
+    key(c2, CLIP_FRAMES, location=(0.35, -6.0, 0.95))  # gentle follow
     for c in (c1, c2):
         smooth_all(c)
     sc = bpy.context.scene
@@ -402,6 +703,8 @@ def setup_render(samples, scale):
     sc.render.use_persistent_data = True
 
 
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
@@ -410,23 +713,25 @@ def main():
     ap.add_argument("--end", type=int, default=CLIP_FRAMES)
     ap.add_argument("--samples", type=int, default=24)
     ap.add_argument("--scale", type=int, default=100, help="resolution percentage of 1080x1920")
-    ap.add_argument("--still", type=int, default=0, help="render only this frame")
+    ap.add_argument("--still", type=int, nargs="*", default=[], help="render only these frames")
     ap.add_argument("--blend", default="", help="also save the .blend scene here")
     a = ap.parse_args(argv)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rng = random.Random(7)
-    root, hop, head, wings, eyes = build_nuni()
-    root.location = (0, 0, 0)
+    nuni = build_nuni()
+    pip = build_bunny()
+    bo = build_bear()
     toy = build_world(rng)
-    animate(root, hop, head, wings, eyes, toy)
-    cameras(root)
+    balloons, flies = build_details(rng)
+    animate(nuni, pip, bo, toy, balloons, flies)
+    cameras()
     setup_render(a.samples, a.scale)
     if a.blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
     os.makedirs(a.out, exist_ok=True)
     sc = bpy.context.scene
-    frames = [a.still] if a.still else range(a.start, a.end + 1)
+    frames = a.still or range(a.start, a.end + 1)
     for f in frames:
         path = os.path.join(a.out, f"f{f:04d}.png")
         if os.path.exists(path):

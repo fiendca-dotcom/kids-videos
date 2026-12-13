@@ -1,5 +1,5 @@
 name: Nuni 3D test render
-# Free, code-only 3D animation test: builds Nuni and a park in Blender (bpy) and renders a 10 s vertical clip
+# Free, code-only 3D animation test: builds Nuni, two friends and a park in Blender (bpy) and renders a 10 s vertical clip
 # with Cycles on GitHub's CPUs, split over 20 parallel jobs. Nothing is uploaded to YouTube.
 on:
   push:
