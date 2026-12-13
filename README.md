@@ -18,6 +18,7 @@ GitHub Actions write an episode with Gemini, illustrate it, voice it, render the
 - **art-library** - nightly, grows the picture library.
 - **check-auth** - checks that the YouTube tokens still work.
 - **coloring-book** - manual, builds coloring pages in 9 shards.
+- **Talk 3D test render** - style test in `talk3d/` (simple 3D characters chatting in a detailed mall), runs on the `talk3d-style` branch only.
 
 ## Secrets
 `GEMINI_API_KEY`, `MINIMAX_API_KEY` (optional voice), `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (+ `_EN` / `_HE` / `_AR` per channel).
