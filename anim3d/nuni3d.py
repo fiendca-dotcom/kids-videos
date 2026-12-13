@@ -109,6 +109,7 @@ def empty(name, loc, parent=None):
 
 def keep(child, parent):
     """Parent without moving the child."""
+    bpy.context.view_layer.update()  # matrix_world is stale right after setting .location
     mw = child.matrix_world.copy()
     child.parent = parent
     child.matrix_world = mw

@@ -62,6 +62,8 @@ jobs:
   assemble:
     needs: render
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # only to put the finished video on the nuni-3d-preview branch
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -80,3 +82,10 @@ jobs:
           name: nuni3d-test-video
           path: out/nuni3d_test.mp4
           retention-days: 30
+      - name: Copy the video to the nuni-3d-preview branch (artifacts need a sign-in and expire)
+        run: |
+          mkdir pub && cp out/nuni3d_test.mp4 pub/ && cd pub
+          git init -q -b nuni-3d-preview
+          printf '# Nuni 3D test video\nRendered by run %s from commit %s.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > README.md
+          git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -q -m "Nuni 3D test video"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" nuni-3d-preview
