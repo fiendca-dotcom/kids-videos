@@ -58,33 +58,22 @@ jobs:
           m = float(os.environ.get("IN_MINUTES") or cfg.get("minutes", 8))
           t = " ".join((os.environ.get("IN_TOPIC") or cfg.get("topic", "")).split())[:200]
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write(f"ECON_MINUTES={m}\nECON_TOPIC={t}\n")
+              f.write(f"ECON_MINUTES={m}\nECON_TOPIC={t}\nECON_DEMO={'true' if cfg.get('demo') else 'false'}\n")
           print("minutes:", m, "| topic:", t or "(most popular)")
           PY
+      - name: Demo script (only when run.json says demo)
+        if: env.ECON_DEMO == 'true'
+        run: python econ/demo.py --out out/econ
       - name: Find what's popular now
+        if: env.ECON_DEMO != 'true'
         run: python econ/trends.py --out out/econ
-      - name: Check the free model service (diagnostic)
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          B='{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Say hi"}],"max_tokens":20}'
-          for u in https://models.github.ai/inference/chat/completions \
-                   https://models.github.ai/orgs/${{ github.repository_owner }}/inference/chat/completions; do
-            echo "== POST $u"; curl -sS -i -X POST "$u" -H "Authorization: Bearer $GITHUB_TOKEN" \
-              -H "Content-Type: application/json" -H "Accept: application/json" -d "$B" | head -c 800; echo
-          done
-          echo "== POST azure"; curl -sS -i -X POST https://models.inference.ai.azure.com/chat/completions \
-            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" \
-            -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Say hi"}],"max_tokens":20}' | head -c 800; echo
-          echo "== GET catalog"; curl -sS -i https://models.github.ai/catalog/models -H "Authorization: Bearer $GITHUB_TOKEN" | head -c 600; echo
-          echo "== resolve"; getent hosts models.github.ai models.inference.ai.azure.com || true
-          echo "== proxy env"; env | grep -i -E '^(https?|no)_proxy' || echo none
       - name: Pick the topic and collect checked facts
+        if: env.ECON_DEMO != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python econ/research.py --out out/econ
       - name: Write and fact-check the script
+        if: env.ECON_DEMO != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python econ/script.py --out out/econ

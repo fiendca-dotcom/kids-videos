@@ -1,0 +1,29 @@
+{
+ "title": "Is This the 1970s All Over Again?",
+ "topic": {"topic": "Inflation then and now (pipeline demo)", "hook": "Is inflation repeating the 1970s?",
+           "why_now": "Demo script written by hand to test voices, 3D render and editing.",
+           "historical_event": "The Great Inflation of the 1970s"},
+ "hosts": {"A": "Theo", "B": "Mia"},
+ "demo": true,
+ "sections": [
+  {"title": "The question", "lines": [
+   {"who": "A", "text": "Grocery bills, rent, car insurance. For a few years everything seemed to cost more. And a lot of people asked the same question.", "facts": [], "emotion": "thinking", "visual": {"type": "host"}},
+   {"who": "B", "text": "Is this the nineteen seventies all over again? Today we put the two side by side.", "facts": [], "emotion": "excited", "visual": {"type": "host"}},
+   {"who": "A", "text": "Let's start with the big picture. Here is how fast American prices rose, year by year, since the sixties.", "facts": ["F1"], "emotion": "neutral", "visual": {"type": "chart", "series": "CPIAUCSL", "from": 1965, "to": 2026, "highlight": [1973, 1981], "title": "US inflation, percent a year"}},
+   {"who": "B", "text": "Look at that hump in the seventies. In 1980, prices rose by thirteen and a half percent in a single year.", "facts": ["F1"], "emotion": "surprised", "visual": {"type": "stat", "value": "13.5%", "label": "US inflation in 1980"}}
+  ]},
+  {"title": "How it happened", "lines": [
+   {"who": "A", "text": "So how did it get that bad?", "facts": [], "emotion": "thinking", "visual": {"type": "host"}},
+   {"who": "B", "text": "A few big moments. In 1973, Arab oil producers cut off oil to the United States, and fuel prices jumped.", "facts": ["F2"], "emotion": "neutral", "visual": {"type": "timeline", "events": [{"year": "1973", "label": "Oil embargo"}, {"year": "1979", "label": "Volcker leads the Fed"}, {"year": "1981", "label": "Rates near 20%"}]}},
+   {"who": "A", "text": "And then came Paul Volcker.", "facts": ["F3"], "emotion": "happy", "visual": {"type": "host"}},
+   {"who": "B", "text": "He became chair of the Federal Reserve in 1979, and he pushed interest rates up hard. By 1981 the main rate was close to twenty percent.", "facts": ["F3", "F4"], "emotion": "neutral", "visual": {"type": "chart", "series": "FEDFUNDS", "from": 1970, "to": 2026, "highlight": [1979, 1981], "title": "Federal funds rate, percent"}},
+   {"who": "A", "text": "That hurt. There were recessions. But inflation finally came down.", "facts": ["F5"], "emotion": "sad", "visual": {"type": "host"}}
+  ]},
+  {"title": "Then and now", "lines": [
+   {"who": "B", "text": "Now jump to 2022. Inflation in America peaked at nine point one percent in June.", "facts": ["F6"], "emotion": "surprised", "visual": {"type": "compare", "title": "Peak yearly inflation", "left": {"label": "1980", "value": "13.5%"}, "right": {"label": "June 2022", "value": "9.1%"}}},
+   {"who": "A", "text": "High, but not as high. And it fell back much faster than it did in the seventies.", "facts": ["F6"], "emotion": "thinking", "visual": {"type": "host"}},
+   {"who": "B", "text": "So the lesson from history is simple. When prices run hot, central banks raise rates, and it takes time to cool down.", "facts": ["F5"], "emotion": "happy", "visual": {"type": "host"}},
+   {"who": "A", "text": "That's it for today. If you liked this, subscribe for more stories where history explains the news.", "facts": [], "emotion": "excited", "visual": {"type": "host"}}
+  ]}
+ ]
+}
