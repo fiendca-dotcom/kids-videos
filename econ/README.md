@@ -15,7 +15,7 @@ Nothing is published. Each run leaves an artifact `econ-video` with `full.mp4`, 
 | Topic + facts | `research.py` | The model groups the trending items into topics with a historical parallel; the code scores them by how many separate sources carry them, skips topics already in `history.json`, then downloads Wikipedia articles, recent news articles and FRED data. Facts are kept only if their quote is really in the source. |
 | Script | `script.py` | Two hosts, Theo and Mia. Every factual line cites fact ids. Checks: numbers must appear in the cited facts (code); each section is checked by the model against its facts, failing lines are rewritten from the facts or dropped; charts and numbers on screen are built from data by code. |
 | Voices | `voice.py` | Free Microsoft edge-tts voices with word timings; timeline, chapters. |
-| Shorts | `shorts.py` | Three self-contained 24-38 s stretches with a hook. |
+| Shorts | `shorts.py` | Three self-contained 20-31 s stretches (aim 28 s) with a hook. |
 | 3D | `scene3d.py` | Blender (Cycles, CPU) renders only the host shots, every other frame, split over up to 40 parallel jobs. |
 | Graphics + edit | `graphics.py`, `compose.py` | Charts, big numbers, timelines, then-vs-now cards; full video 1920x1080, Shorts 1080x1920 with word-by-word captions. |
 
