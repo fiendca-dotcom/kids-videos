@@ -88,6 +88,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python econ/shorts.py --out out/econ
+      - name: Show the script and sources in the log
+        run: |
+          python - <<'PY'
+          import json
+          s = json.load(open("out/econ/script.json"))
+          print("TITLE:", s["title"])
+          for sec in s["sections"]:
+              print("\n##", sec["title"])
+              for ln in sec["lines"]:
+                  v = (ln.get("visual") or {}).get("type", "host")
+                  print(f"{s['hosts'][ln['who']]}: {ln['text']}  [{','.join(ln.get('facts') or [])}] <{v}>")
+          print("\nFACT CHECK:", json.dumps(s.get("fact_check")))
+          PY
+          cat out/econ/sources.md
+          cat out/econ/shorts.json
       - name: Split the 3D frames into shards
         id: frames
         run: |
