@@ -38,4 +38,4 @@ GitHub Models is a last resort only: in December 2026 it answered every request 
 
 - Push to the `econ-history` branch: runs with `run.json` (2 minutes = quick test).
 - Actions > Econ history video > Run workflow: choose minutes (8 = full) and optionally a topic.
-- The every-3-days schedule is written in the workflow but commented out.
+- Every 3 days at 05:00 UTC (from the `main` branch): a full 8-minute video. Its topic is added to `history.json` so it is not picked again. Nothing is uploaded to YouTube.

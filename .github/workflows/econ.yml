@@ -1,7 +1,7 @@
 name: Econ history video
 
 # Makes one English 'Then & Now Economics' video (current economic news + a matching event from history)
-# and three ~30-second Shorts cut from it. Nothing is uploaded anywhere: the results are a workflow artifact.
+# and three ~30-second Shorts cut from it. Nothing is uploaded to YouTube: the results are a workflow artifact.
 on:
   push:
     branches: [econ-history]
@@ -14,9 +14,9 @@ on:
       topic:
         description: "Optional: a topic to cover instead of the most popular one"
         default: ""
-  # Every 3 days at 05:00 UTC. Off until the channel owner agrees to turn it on.
-  # schedule:
-  #   - cron: "0 5 */3 * *"
+  # A full 8-minute video every 3 days at 05:00 UTC (07:00 in Israel). Turned on by the repository owner.
+  schedule:
+    - cron: "0 5 */3 * *"
 
 permissions:
   contents: read
@@ -56,6 +56,8 @@ jobs:
           python - <<'PY'
           import json, os
           cfg = json.load(open("econ/run.json"))
+          if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+              cfg = {"minutes": 8, "topic": "", "demo": False}  # run.json is only for quick tests
           m = float(os.environ.get("IN_MINUTES") or cfg.get("minutes", 8))
           t = " ".join((os.environ.get("IN_TOPIC") or cfg.get("topic", "")).split())[:200]
           with open(os.environ["GITHUB_ENV"], "a") as f:
@@ -150,6 +152,8 @@ jobs:
     needs: [plan, render]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # scheduled runs add their topic to econ/history.json so it isn't picked again
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -186,3 +190,16 @@ jobs:
           name: econ-video
           path: out/video
           retention-days: 30
+      - name: Remember the topic (scheduled runs only)
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import json
+          h = json.load(open("econ/history.json"))
+          h.append(json.load(open("out/video/history_entry.json")))
+          json.dump(h, open("econ/history.json", "w"), indent=1, ensure_ascii=False)
+          PY
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add econ/history.json
+          git diff --cached --quiet || git commit -m "econ: video topic $(date -u +%F) [skip ci]"
+          git pull --rebase --autostash origin "${{ github.ref_name }}" && git push
