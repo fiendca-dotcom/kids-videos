@@ -67,7 +67,8 @@ def candidates(trends, history, override=None):
                          "headlines": [f"{items[i]['source']}: {items[i]['title'][:120]}" for i in sorted(hit_items)][:12],
                          "popularity": round(pop, 1)}
         t["_urls"] = [items[i]["url"] for i in sorted(hit_items, key=lambda i: -items[i]["score"])
-                      if items[i]["source"] in ("BBC Business", "CNBC Economy", "CNBC Top News", "The Guardian (business)")]
+                      if items[i]["source"] in ("BBC Business", "CNBC Economy", "CNBC Top News", "The Guardian (business)",
+                                                "Google News (business)")]
         t["score"] = round(min(10, pop / 3) + 1.5 * len(srcs) + t.get("viral", 5) + t.get("history_fit", 5), 2)
         if override:
             t["score"] += 100 if topics.index(t) == 0 else 0
@@ -103,7 +104,9 @@ def wiki_article(title_guess, max_chars=16000):
 
 
 def guardian_articles(query, n=3):
-    key = os.environ.get("GUARDIAN_API_KEY") or "test"
+    key = os.environ.get("GUARDIAN_API_KEY")
+    if not key:
+        return []
     since = (dt.date.today() - dt.timedelta(days=30)).isoformat()
     d = fetch_json("https://content.guardianapis.com/search",
                    {"q": query, "from-date": since, "order-by": "relevance", "page-size": 8, "api-key": key,
@@ -225,7 +228,7 @@ def main():
         if cur and cur["title"] != hist["title"]:
             sources.append(cur)
         news = guardian_articles(topic.get("news_query") or topic["topic"])
-        for u in topic.get("_urls", [])[:4]:
+        for u in topic.get("_urls", [])[:8]:
             if len(news) >= 4:
                 break
             if any(u == s["url"] for s in news):

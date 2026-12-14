@@ -65,7 +65,10 @@ def traffic_num(s):
 
 
 def guardian_items():
-    key = os.environ.get("GUARDIAN_API_KEY") or "test"
+    """The Guardian's API needs a free key (repository secret GUARDIAN_API_KEY); without it, its business RSS feed."""
+    key = os.environ.get("GUARDIAN_API_KEY")
+    if not key:
+        return rss_items("https://www.theguardian.com/uk/business/rss", "The Guardian (business)")
     d = fetch_json("https://content.guardianapis.com/search",
                    {"section": "business", "order-by": "newest", "page-size": 40, "api-key": key,
                     "show-fields": "trailText"})

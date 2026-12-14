@@ -74,9 +74,24 @@ def _github(system, user, temperature, max_tokens):
                 "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
             try:
                 with urllib.request.urlopen(req, timeout=240) as r:
-                    data = json.loads(r.read())
+                    raw = r.read()
+                    status, ctype = r.status, r.headers.get("content-type", "")
+                try:
+                    data = json.loads(raw)
+                    content = data["choices"][0]["message"]["content"]
+                except (ValueError, KeyError, IndexError, TypeError):
+                    last = f"{model}: HTTP {status} ({ctype}) unexpected body: {raw[:300]!r}"
+                    print("LLM", last, flush=True)
+                    time.sleep(8 * (attempt + 1))
+                    if attempt >= 2:
+                        break  # try the next model
+                    continue
+                if not content:
+                    last = f"{model}: empty reply (finish_reason {data['choices'][0].get('finish_reason')})"
+                    print("LLM", last, flush=True)
+                    continue
                 CALLS["model"] = model
-                return data["choices"][0]["message"]["content"]
+                return content
             except urllib.error.HTTPError as e:
                 msg = e.read().decode(errors="replace")[:400]
                 last = f"{model}: HTTP {e.code} {msg}"
