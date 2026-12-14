@@ -1,7 +1,7 @@
 # Then & Now Economics: automatic explainer videos
 
-Makes an 8-minute English video about a current economic story told through a matching event from economic
-history, plus three ~30-second Shorts cut from it. Style: the talk3d look (two simple 3D hosts with round white
+Makes an English video of at least 8 minutes about a current economic story told through a matching event from
+economic history, built around one surprising historical fact and told in a playful, fun way, plus three ~30-second Shorts cut from it. Style: the talk3d look (two simple 3D hosts with round white
 heads in a detailed mall atrium) mixed with clean data graphics.
 
 Nothing is published. Each run leaves an artifact `econ-video` with `full.mp4`, `short1-3.mp4`, `sources.md`,
@@ -13,7 +13,7 @@ Nothing is published. Each run leaves an artifact `econ-video` with `full.mp4`, 
 |---|---|---|
 | Popular now | `trends.py` | Google Trends (US daily searches), Google News business, BBC Business, CNBC, The Guardian, Wikipedia's most-read pages. Free, no keys. |
 | Topic + facts | `research.py` | The model groups the trending items into topics with a historical parallel; the code scores them by how many separate sources carry them, skips topics already in `history.json`, then downloads Wikipedia articles, recent news articles and FRED data. Facts are kept only if their quote is really in the source. |
-| Script | `script.py` | Two hosts, Theo and Mia. Every factual line cites fact ids. Checks: numbers must appear in the cited facts (code); each section is checked by the model against its facts, failing lines are rewritten from the facts or dropped; charts and numbers on screen are built from data by code. |
+| Script | `script.py` | Two hosts, Theo and Mia, with banter, quiz moments and a cliffhanger at the end of each section; it opens on a vivid historical scene. If the checked script comes out under the target length, extra sections are written from facts not used yet. Every factual line cites fact ids. Checks: numbers must appear in the cited facts (code); each section is checked by the model against its facts, failing lines are rewritten from the facts or dropped; charts and numbers on screen are built from data by code. |
 | Voices | `voice.py` | Free Microsoft edge-tts voices with word timings; timeline, chapters. |
 | Shorts | `shorts.py` | Three self-contained 20-31 s stretches (aim 28 s) with a hook. |
 | 3D | `scene3d.py` | Blender (Cycles, CPU) renders only the host shots, every other frame, split over up to 40 parallel jobs. |
@@ -38,4 +38,4 @@ GitHub Models is a last resort only: in December 2026 it answered every request 
 
 - Push to the `econ-history` branch: runs with `run.json` (2 minutes = quick test).
 - Actions > Econ history video > Run workflow: choose minutes (8 = full) and optionally a topic.
-- Every 3 days at 05:00 UTC (from the `main` branch): a full 8-minute video. Its topic is added to `history.json` so it is not picked again. Nothing is uploaded to YouTube.
+- Every 3 days at 05:00 UTC (from the `main` branch): a full video of at least 8 minutes. Its topic is added to `history.json` so it is not picked again. Nothing is uploaded to YouTube.

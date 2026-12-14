@@ -32,9 +32,10 @@ def candidates(trends, history, override=None):
                      (f" | {it['summary'][:80]}" if it.get("summary") else ""))
     past = "\n".join(f"- {h['date']}: {h['topic']}" for h in history[-15:]) or "- none yet"
     system = ("You plan videos for an English YouTube channel that explains current economic news through a matching "
-              "event from economic history. Videos are 8 minutes, two animated hosts, aimed at curious adults. "
-              "Pick topics that many people are reading about right now and that have a clear, well-documented "
-              "historical parallel. Avoid topics that are mainly about one person's tragedy, crime, or partisan "
+              "event from economic history. Videos are at least 8 minutes, two animated hosts, fun and lively, aimed "
+              "at curious adults. Pick topics that many people are reading about right now and that have a clear, "
+              "well-documented historical parallel with a surprising, memorable story at its heart (a strange "
+              "decision, a wild number, an unexpected twist, a person who bet everything). Avoid topics that are mainly about one person's tragedy, crime, or partisan "
               "fights; explain economics, not politics. Never invent facts.")
     user = (f"Today is {dt.date.today():%B %d, %Y}.\n\nTrending items (index, source, title):\n" + "\n".join(lines) +
             f"\n\nTopics already covered (don't repeat these):\n{past}\n\n" +
@@ -44,14 +45,17 @@ def candidates(trends, history, override=None):
             "\"topic\" (short, plain words), \"why_now\" (one sentence), "
             "\"item_indexes\" (indexes of trending items about it), "
             "\"keywords\" (4-8 lowercase words or short phrases that headlines about it would contain), "
-            "\"historical_event\" (name and years), \"historical_wikipedia_title\" (exact English Wikipedia article "
+            "\"historical_event\" (name and years), "
+            "\"historical_story\" (one or two sentences: the most surprising, well-documented true fact or moment "
+            "from that event that the whole video is built around), \"historical_wikipedia_title\" (exact English Wikipedia article "
             "title for that event), \"current_wikipedia_title\" (English Wikipedia title for the current story, or \"\"), "
             "\"news_query\" (3-6 words to search news archives), "
             "\"series\" (1-3 objects {\"id\": catalog id, \"transform\": \"level\" or \"yoy\"}), "
             "\"hook\" (the question the video answers, under 15 words), "
             "\"title\" (YouTube title under 70 characters, curiosity-driven, no clickbait lies), "
             "\"viral\" (1-10: how strongly a general audience would want to click), "
-            "\"history_fit\" (1-10: how close and well-documented the parallel is)}]}")
+            "\"history_fit\" (1-10: how close and well-documented the parallel is), "
+            "\"fun\" (1-10: how surprising and entertaining the historical story is)}]}")
     out = ask_json(system, user, temperature=0.5, key="topics")
     topics = [t for t in out.get("topics") or [] if isinstance(t, dict)]
     for t in topics:
@@ -69,7 +73,7 @@ def candidates(trends, history, override=None):
         t["_urls"] = [items[i]["url"] for i in sorted(hit_items, key=lambda i: -items[i]["score"])
                       if items[i]["source"] in ("BBC Business", "CNBC Economy", "CNBC Top News", "The Guardian (business)",
                                                 "Google News (business)")]
-        t["score"] = round(min(10, pop / 3) + 1.5 * len(srcs) + t.get("viral", 5) + t.get("history_fit", 5), 2)
+        t["score"] = round(min(10, pop / 3) + 1.5 * len(srcs) + t.get("viral", 5) + t.get("history_fit", 5) + t.get("fun", 5), 2)
         if override:
             t["score"] += 100 if topics.index(t) == 0 else 0
     done = {norm(h["topic"]) for h in history}
@@ -181,10 +185,13 @@ def extract_facts(src, topic, max_chars=13000):
         system = ("You extract facts from a source for a fact-checked economics video. Copy quotes exactly, "
                   "character for character, from the source text. Never add knowledge from outside the text.")
         user = (f"Video topic: {topic['topic']}. Historical parallel: {topic['historical_event']}.\n"
+                + (f"Story the video is built around: {topic['historical_story']}\n" if topic.get("historical_story") else "")
+                +
                 f"Source: {src['title']} ({src['publisher']}{', ' + src['date'] if src.get('date') else ''})\n\n"
-                f"SOURCE TEXT:\n{ch}\n\nList up to 16 facts from this text that would help explain the topic or the "
+                f"SOURCE TEXT:\n{ch}\n\nList up to 20 facts from this text that would help explain the topic or the "
                 "historical event: numbers, dates, causes, effects, who did what. Prefer concrete facts with numbers "
-                "and years. Return JSON {\"facts\": [{\"fact\": one plain sentence that states only what the quote "
+                "and years, and include the surprising, colorful details too: odd decisions, memorable moments, "
+                "what ordinary people did or felt, anything about the story above. Return JSON {\"facts\": [{\"fact\": one plain sentence that states only what the quote "
                 "says, \"quote\": the exact supporting words copied from the text (10-45 words)}]}")
         try:
             out = ask_json(system, user, temperature=0.1, tier="fast", key="facts")
