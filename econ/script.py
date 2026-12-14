@@ -128,19 +128,22 @@ VISUAL_HELP = (
     "Give about half of the lines a visual other than host, and never the same chart twice in a row.")
 
 
-def write_section(res, title, sec, i, n, prev_tail, words):
-    ids = set(sec.get("fact_ids") or [])
-    facts = [f for f in res["facts"] if f["id"] in ids] or res["facts"][:12]
-    # add the data facts for charts, they are short
-    extra = [f for f in res["facts"] if f.get("series") and f["id"] not in ids][:10]
+def write_section(res, title, sec, i, n, prev_tail, words, said=()):
+    said = set(said)
+    ids = set(sec.get("fact_ids") or []) - said
+    facts = [f for f in res["facts"] if f["id"] in ids] or [f for f in res["facts"] if f["id"] not in said][:12]
+    # add the data facts for charts, they are short; skip the ones already said
+    extra = [f for f in res["facts"] if f.get("series") and f["id"] not in ids and f["id"] not in said][:10]
     series = "\n".join(f"- {s['id']}: {s['name']} ({s['rows'][0][0][:4]}-{s['rows'][-1][0][:4]})" for s in res["series"])
     user = (f"Video: {title}\nHistorical parallel: {res['topic']['historical_event']}\n"
             f"Section {i + 1} of {n}: {sec['title']} - {sec.get('goal', '')}\n\n"
             f"Facts you may use (id [source] text):\n{fact_table(facts + extra)}\n\n"
             f"Data series for charts:\n{series or '- none'}\n\n"
             + (f"The previous section ended with:\n{prev_tail}\n\n" if prev_tail else "")
+            + ("Already said earlier in the video (don't repeat these numbers or facts): "
+               + ", ".join(sorted(said, key=lambda x: int(x[1:]))) + "\n\n" if said else "")
             + f"{VISUAL_HELP}\n\nWrite about {words} words of dialogue for this section, alternating A and B "
-            "naturally (not strictly). Every line that states a fact cites its fact ids; a line with no facts may only "
+            "naturally (not strictly). State each fact only once in the section. Every line that states a fact cites its fact ids; a line with no facts may only "
             "react, ask, or connect ideas. Section 1 starts with the hook, spoken straight to the viewer. "
             + ("This is the last section: end with the sign-off. " if i == n - 1 else "Don't sign off yet. ")
             + "Return JSON {\"lines\": [{\"who\": \"A\" or \"B\", \"text\": spoken words, \"facts\": [ids], "
@@ -245,11 +248,12 @@ def main():
     fmap = {f["id"]: f for f in res["facts"]}
     title, secs = outline(res, a.minutes)
     total_words = int(a.minutes * WPM)
-    per = max(80, total_words // len(secs))
-    log, sections, prev_tail = [], [], ""
+    log, sections, prev_tail, said, written = [], [], "", set(), 0
     stats = {"lines": 0, "fixed": 0, "dropped": 0, "visuals_dropped": 0}
     for i, sec in enumerate(secs):
-        lines = write_section(res, title, sec, i, len(secs), prev_tail, per)
+        # carry any shortfall forward, and ask for a little extra since the check drops some lines
+        per = max(80, min(int(total_words / len(secs) * 1.8), int((total_words - written) / (len(secs) - i) * 1.15)))
+        lines = write_section(res, title, sec, i, len(secs), prev_tail, per, said)
         verdict = check_section(res, sec["title"], lines, fmap) if lines else {}
         kept = []
         for k, ln in enumerate(lines):
@@ -273,6 +277,11 @@ def main():
                 log.append({"section": sec["title"], "line": ln["text"], "result": "dropped",
                             "why": "a number in the line is not in its cited facts"})
                 continue
+            if ln["facts"] and set(ln["facts"]) <= said and nums(ln["text"]):
+                log.append({"section": sec["title"], "line": ln["text"], "result": "dropped",
+                            "why": "repeats a number already said"})
+                continue
+            said.update(ln["facts"])
             vis = ln.get("visual") or {}
             if vis.get("type", "host") != "host":
                 built = build_visual(vis, cited, res)
@@ -284,6 +293,7 @@ def main():
             log.append({"section": sec["title"], "line": ln["text"], "result": "rewritten" if note else "passed",
                         "why": note, "facts": ln["facts"]})
             kept.append(ln)
+        written += sum(len(l["text"].split()) for l in kept)
         if kept:
             kept[0]["section"] = sec["title"]
             sections.append({"title": sec["title"], "lines": kept})
