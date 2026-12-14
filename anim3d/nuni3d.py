@@ -455,6 +455,103 @@ def build_details(rng):
     return balloons, flies
 
 
+# ----------------------------------------------------------------- faces
+def _d_mouth_mesh(name, w, h, d):
+    """A 'D'-shaped open mouth: the lower half of a flat ellipsoid, flat edge on top."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=1.0)
+    res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0),
+                                 plane_no=(0, 0, 1), clear_outer=True)
+    edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+    bmesh.ops.edgeloop_fill(bm, edges=edges)
+    for v in bm.verts:
+        v.co.x *= w
+        v.co.y *= d
+        v.co.z *= h
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def make_mouth(prefix, head, loc, w, h):
+    """A cartoon mouth on the face. Animate the returned empty's scale: z 0.08 = closed smile, 1 = wide open;
+    x below 1 makes a round 'oh'."""
+    dark = mat(f"{prefix}_mouth", (0.12, 0.01, 0.02), rough=0.5)
+    tongue_m = mat(f"{prefix}_tongue", (0.9, 0.18, 0.22), rough=0.4, sss=0.2)
+    x, y, z = loc
+    m = empty(f"{prefix}_mouth", loc, head)
+    o = bpy.data.objects.new(f"{prefix}_mouthD", _d_mouth_mesh(f"{prefix}_mouthD", w, h, 0.035))
+    bpy.context.collection.objects.link(o)
+    o.location = loc
+    o.data.materials.append(dark)
+    keep(o, m)
+    ball(f"{prefix}_tongue", (x, y - 0.012, z - h * 0.72), (w * 0.55, 0.03, h * 0.3), tongue_m, m, seg=24)
+    # a thin smile line that shows when the mouth is closed (it stays hidden in the dark when open)
+    bpy.ops.mesh.primitive_torus_add(major_radius=w * 0.95, minor_radius=0.011, major_segments=48, minor_segments=8,
+                                     location=(0, 0, 0), rotation=(math.pi / 2, 0, 0))
+    arc = bpy.context.object
+    bpy.ops.object.transform_apply(rotation=True)
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(arc.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, -0.02),
+                           plane_no=(0, 0, 1), clear_outer=True)
+    bm.to_mesh(arc.data)
+    bm.free()
+    arc.name = f"{prefix}_smile"
+    arc.location = (x, y - 0.01, z + w * 0.55)
+    arc.scale = (1, 1, 0.6)
+    arc.data.materials.append(dark)
+    keep(arc, head)
+    return m
+
+
+def make_brows(prefix, head, ex, y, z, size, col, existing=()):
+    """Eyebrows on an empty, so they can be raised (surprise) or lowered (focus)."""
+    b = empty(f"{prefix}_brows", (0, y, z), head)
+    for o in existing:  # Nuni already has brows
+        keep(o, b)
+    if not existing:
+        bm = mat(f"{prefix}_brow", col, rough=0.8)
+        for s in (-1, 1):
+            o = ball(f"{prefix}_brow{s}", (ex * s, y, z), (size, 0.025, size * 0.25), bm, b, seg=24)
+            o.rotation_euler = (0, -0.2 * s, 0)
+    b["rest"] = tuple(b.location)
+    return b
+
+
+def add_faces():
+    """Mouths and movable brows for all three characters."""
+    H = bpy.data.objects
+    faces = {}
+    faces["nuni"] = (make_mouth("nuni", H["nuni_head"], (0, -0.80, 1.45), 0.19, 0.16),
+                     make_brows("nuni", H["nuni_head"], 0, -0.82, 2.25, 0, None, existing=(H["brow-1"], H["brow1"])))
+    faces["pip"] = (make_mouth("pip", H["pip_head"], (0, -0.585, 1.15), 0.115, 0.10),
+                    make_brows("pip", H["pip_head"], 0.22, -0.36, 1.78, 0.09, (0.12, 0.05, 0.25)))
+    faces["bo"] = (make_mouth("bo", H["bo_head"], (0, -0.67, 1.335), 0.12, 0.10),
+                   make_brows("bo", H["bo_head"], 0.24, -0.38, 1.98, 0.10, (0.12, 0.05, 0.015)))
+    # a little tail so Nuni's back isn't plain when it spins
+    tail_m = H["body"].data.materials[0]
+    for k, dx in enumerate((-0.12, 0, 0.12)):
+        ball(f"nuni_tail{k}", (dx, 0.72, 0.42 - abs(dx) * 0.4), (0.10, 0.16, 0.08), tail_m, H["nuni_hop"], seg=24)
+    return faces
+
+
+def expr(mouth, brows, f, open_=0.3, wide=1.0, brow=0.0):
+    """Key one facial pose: mouth openness and width, brow height (+ is up)."""
+    key(mouth, f, scale=(wide, 1, max(0.08, open_)))
+    x, y, z = brows["rest"]
+    key(brows, f, location=(x, y, z + brow))
+
+
+def chatter(mouth, f0, f1, lo=0.25, hi=0.85, step=4):
+    """Mouth opening and closing, like talking or laughing."""
+    for k, f in enumerate(range(f0, f1 + 1, step)):
+        key(mouth, f, scale=(1, 1, hi if k % 2 == 0 else lo))
+
+
 # ----------------------------------------------------------------- animation
 def hop_keys(hop, f0, h=0.75):
     """A cartoon hop that takes off at f0: crouch, stretch, air, squash on landing."""
@@ -493,12 +590,12 @@ BO_CATCH = 182
 CHEER = (200, 222)            # everyone jumps for joy
 NUNI_SPIN = 200
 
-NUNI = (0, -0.3)             # Nuni in front, Bo back left, Pip ends up back right
-BO = (-1.35, 0.7)
+NUNI = (0, -0.15)            # Nuni in the middle, Bo left, Pip ends up right, spaced so nobody hides
+BO = (-1.6, 0.45)
 HOLD = (BO[0], BO[1] - 0.62, 0.92)   # where Bo holds the ball
 
 
-def animate(nuni, pip, bo, toy, balloons, flies):
+def animate(nuni, pip, bo, toy, balloons, flies, faces):
     n_root, n_hop, n_head, n_wings, n_eyes = nuni
     p_root, p_hop, p_head, p_arms, p_ears, p_eyes = pip
     b_root, b_hop, b_head, b_arms, b_eyes = bo
@@ -530,15 +627,15 @@ def animate(nuni, pip, bo, toy, balloons, flies):
         for f in range(150, 250, 4):
             up = (f // 4) % 2 == 0 and (154 <= f <= 172 or 196 <= f <= 236)
             key(w, f, rotation_euler=(0.2 if up else 0, s * (1.1 if up else 0.15), 0))
-    blinks(n_eyes, (20, 88, 128, 232))
+    blinks(n_eyes, (20, 92, 128))
 
     # ---- Pip: hops in from the right behind the ball, nudges it to Nuni, cheers
-    key(p_root, 1, location=(3.65, 0.6, 0), rotation_euler=(0, 0, math.radians(-60)))
-    xs = (2.9, 2.15, 1.4)
+    key(p_root, 1, location=(3.85, 0.35, 0), rotation_euler=(0, 0, math.radians(-60)))
+    xs = (3.1, 2.35, 1.6)
     for f0, x in zip(PIP_HOPS, xs):
         hop_keys(p_hop, f0, 0.5)
-        key(p_root, f0 + 1, location=(x + 0.75, 0.6, 0))
-        key(p_root, f0 + 14, location=(x, 0.6, 0))
+        key(p_root, f0 + 1, location=(x + 0.75, 0.35, 0))
+        key(p_root, f0 + 14, location=(x, 0.35, 0))
     key(p_root, 100, rotation_euler=(0, 0, math.radians(-60)))
     key(p_root, 112, rotation_euler=(0, 0, math.radians(-28)))
     breathe(p_hop, (*PIP_HOPS, *CHEER), phase=5)
@@ -567,7 +664,7 @@ def animate(nuni, pip, bo, toy, balloons, flies):
         key(a, 248, rotation_euler=(0, s * -0.3, 0))
     for f0 in CHEER:
         hop_keys(p_hop, f0 + 4, 0.6)
-    blinks(p_eyes, (40, 140, 214))
+    blinks(p_eyes, (40, 140, 172))
 
     # ---- Bo: waves hello, catches the ball, jumps with it
     key(b_root, 1, location=(BO[0], BO[1], 0), rotation_euler=(0, 0, math.radians(22)))
@@ -593,16 +690,16 @@ def animate(nuni, pip, bo, toy, balloons, flies):
     key(b_head, 190, rotation_euler=(0, 0, 0))
     for f0 in CHEER:
         hop_keys(b_hop, f0 + 8, 0.45)
-    blinks(b_eyes, (62, 118, 192, 240))
+    blinks(b_eyes, (62, 118, 150))
 
     # ---- the ball
-    key(toy, 1, location=(4.4, -0.4, 0.35), rotation_euler=(0, 0, 0))
-    key(toy, BALL_ROLL - 4, location=(3.3, -0.4, 0.35), rotation_euler=(0, 0, 0))
-    key(toy, 100, location=(1.3, -0.4, 0.35), rotation_euler=(0, -5.7, 0))
-    key(toy, PIP_NUDGE, location=(1.3, -0.4, 0.35), rotation_euler=(0, -5.7, 0))
-    key(toy, 154, location=(0.45, -1.38, 0.35), rotation_euler=(2.8, -8.1, 0))
-    key(toy, BALL_FLY, location=(0.42, -1.4, 0.38), rotation_euler=(2.8, -8.2, 0))
-    key(toy, 171, location=(-0.85, -0.85, 2.5), rotation_euler=(3.8, -11, 0))   # up and over Nuni's head
+    key(toy, 1, location=(4.5, -0.55, 0.35), rotation_euler=(0, 0, 0))
+    key(toy, BALL_ROLL - 4, location=(3.4, -0.55, 0.35), rotation_euler=(0, 0, 0))
+    key(toy, 100, location=(1.35, -0.55, 0.35), rotation_euler=(0, -5.9, 0))
+    key(toy, PIP_NUDGE, location=(1.35, -0.55, 0.35), rotation_euler=(0, -5.9, 0))
+    key(toy, 154, location=(0.45, -1.25, 0.35), rotation_euler=(2.0, -8.5, 0))
+    key(toy, BALL_FLY, location=(0.42, -1.27, 0.38), rotation_euler=(2.0, -8.6, 0))
+    key(toy, 171, location=(-0.95, -0.75, 2.5), rotation_euler=(3.0, -11.5, 0))   # up and over Nuni's head
     key(toy, BO_CATCH, location=HOLD, rotation_euler=(2.0, -15, 0))
     key(toy, BO_CATCH + 3, location=(HOLD[0], HOLD[1], HOLD[2] - 0.05), rotation_euler=(2.0, -15, 0))
     key(toy, BO_CATCH + 7, location=HOLD, rotation_euler=(2.0, -15, 0))
@@ -630,8 +727,76 @@ def animate(nuni, pip, bo, toy, balloons, flies):
                 up = (f // 2) % 2 == 0
                 key(w, f, rotation_euler=(0, s * (-1.1 if up else 0.2), 0))
 
+    expressions(faces, n_eyes, p_eyes, b_eyes)
     for o in bpy.data.objects:
         smooth_all(o)
+
+
+def squint(eyes, f0, f1):
+    """Happy eyes: half closed while laughing."""
+    for eye in eyes:
+        key(eye, f0 - 5, scale=(1, 1, 1))
+        key(eye, f0, scale=(1.05, 1, 0.5))
+        key(eye, f1, scale=(1.05, 1, 0.5))
+        key(eye, f1 + 5, scale=(1, 1, 1))
+
+
+def expressions(faces, n_eyes, p_eyes, b_eyes):
+    nm, nb = faces["nuni"]
+    pm, pb = faces["pip"]
+    bm, bb = faces["bo"]
+    # Nuni: smiles, says hi to Bo, "oh!" at Pip and the ball, cheers, laughs
+    expr(nm, nb, 1, 0.1)
+    expr(nm, nb, 14, 0.1)
+    expr(nm, nb, 20, 0.7, brow=0.04)
+    chatter(nm, 24, 40, 0.3, 0.7)
+    expr(nm, nb, 46, 0.15)
+    expr(nm, nb, 56, 0.15)
+    expr(nm, nb, 62, 0.55, 0.6, brow=0.08)
+    expr(nm, nb, 80, 0.55, 0.6, brow=0.08)
+    expr(nm, nb, 90, 0.15)
+    expr(nm, nb, 112, 0.2)
+    expr(nm, nb, 136, 0.5, brow=0.03)
+    expr(nm, nb, 150, 0.2, brow=-0.03)
+    expr(nm, nb, 160, 0.7)
+    expr(nm, nb, 168, 0.5, 0.65, brow=0.08)
+    expr(nm, nb, 182, 0.5, 0.65, brow=0.08)
+    expr(nm, nb, 188, 0.9, brow=0.05)
+    chatter(nm, 193, 240, 0.55, 1.0, 5)
+    expr(nm, nb, 246, 0.3)
+    for eye in n_eyes:  # eyes go wide when Pip appears
+        key(eye, 58, scale=(1, 1, 1))
+        key(eye, 63, scale=(1.12, 1.12, 1.12))
+        key(eye, 80, scale=(1.12, 1.12, 1.12))
+        key(eye, 85, scale=(1, 1, 1))
+    squint(n_eyes, 202, 238)
+
+    # Pip: puffs while hopping, "hup!" on the nudge, laughs
+    expr(pm, pb, 1, 0.1)
+    chatter(pm, 50, 96, 0.2, 0.5, 8)
+    expr(pm, pb, 102, 0.25)
+    expr(pm, pb, 128, 0.15, brow=-0.03)
+    expr(pm, pb, 134, 0.5, 0.7)
+    expr(pm, pb, 142, 0.2)
+    expr(pm, pb, 160, 0.3)
+    expr(pm, pb, 168, 0.55, 0.65, brow=0.08)
+    expr(pm, pb, 184, 0.9, brow=0.05)
+    chatter(pm, 190, 240, 0.5, 1.0, 5)
+    expr(pm, pb, 246, 0.3)
+    squint(p_eyes, 200, 238)
+
+    # Bo: says hello while waving, "oh, here it comes", "got it!", laughs
+    expr(bm, bb, 1, 0.3)
+    expr(bm, bb, 8, 0.7, brow=0.05)
+    chatter(bm, 12, 44, 0.35, 0.85, 5)
+    expr(bm, bb, 50, 0.2)
+    expr(bm, bb, 150, 0.2)
+    expr(bm, bb, 164, 0.45, 0.65, brow=0.08)
+    expr(bm, bb, 178, 0.6, 0.7, brow=0.1)
+    expr(bm, bb, 184, 0.9, brow=0.04)
+    chatter(bm, 192, 240, 0.5, 1.0, 5)
+    expr(bm, bb, 246, 0.35)
+    squint(b_eyes, 204, 238)
 
 
 def cameras():
@@ -640,8 +805,8 @@ def cameras():
     bpy.context.collection.objects.link(aim)
     key(aim, 1, location=(0.0, 0.2, 1.45))
     key(aim, CUT - 1, location=(0.05, 0.2, 1.4))
-    key(aim, CUT, location=(-0.2, 0.1, 1.5))
-    key(aim, CLIP_FRAMES, location=(-0.25, 0.1, 1.6))
+    key(aim, CUT, location=(-0.1, 0.1, 1.5))
+    key(aim, CLIP_FRAMES, location=(-0.15, 0.1, 1.6))
     for fc in fcurves(aim):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
@@ -659,10 +824,10 @@ def cameras():
         t.track_axis, t.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
         return c
 
-    c1 = cam("cam_wide", 32)
+    c1 = cam("cam_wide", 30)
     key(c1, 1, location=(0.3, -7.3, 1.2))
-    key(c1, CUT - 1, location=(0.15, -6.3, 1.2))  # slow push in
-    c2 = cam("cam_low", 32)
+    key(c1, CUT - 1, location=(0.15, -6.6, 1.2))  # slow push in
+    c2 = cam("cam_low", 28)
     key(c2, CUT, location=(0.8, -6.6, 0.8))
     key(c2, CLIP_FRAMES, location=(0.35, -6.0, 0.95))  # gentle follow
     for c in (c1, c2):
@@ -724,7 +889,8 @@ def main():
     bo = build_bear()
     toy = build_world(rng)
     balloons, flies = build_details(rng)
-    animate(nuni, pip, bo, toy, balloons, flies)
+    faces = add_faces()
+    animate(nuni, pip, bo, toy, balloons, flies, faces)
     cameras()
     setup_render(a.samples, a.scale)
     if a.blend:
