@@ -1,0 +1,205 @@
+name: Econ history video
+
+# Makes one English 'Then & Now Economics' video (current economic news + a matching event from history)
+# and three ~30-second Shorts cut from it. Nothing is uploaded to YouTube: the results are a workflow artifact.
+on:
+  push:
+    branches: [econ-history]
+    paths: ["econ/**", ".github/workflows/econ.yml"]
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Video length in minutes (8 = full video)"
+        default: "8"
+      topic:
+        description: "Optional: a topic to cover instead of the most popular one"
+        default: ""
+  # A full 8-minute video every 3 days at 05:00 UTC (07:00 in Israel). Turned on by the repository owner.
+  schedule:
+    - cron: "0 5 */3 * *"
+
+permissions:
+  contents: read
+  models: read   # free GitHub Models calls for the script, with this run's own token
+
+concurrency:
+  group: econ-video
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      shards: ${{ steps.frames.outputs.shards }}
+    env:
+      # Optional paid model, off unless both are set by the repository owner
+      ECON_LLM: ${{ vars.ECON_LLM }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: econ/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-inter
+      - run: |
+          pip install -r econ/requirements.txt
+          if [ "$ECON_LLM" = "anthropic" ]; then pip install anthropic; fi
+      - name: Settings
+        env:
+          IN_MINUTES: ${{ github.event.inputs.minutes }}
+          IN_TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          python - <<'PY'
+          import json, os
+          cfg = json.load(open("econ/run.json"))
+          if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+              cfg = {"minutes": 8, "topic": "", "demo": False}  # run.json is only for quick tests
+          m = float(os.environ.get("IN_MINUTES") or cfg.get("minutes", 8))
+          t = " ".join((os.environ.get("IN_TOPIC") or cfg.get("topic", "")).split())[:200]
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"ECON_MINUTES={m}\nECON_TOPIC={t}\nECON_DEMO={'true' if cfg.get('demo') else 'false'}\n")
+          print("minutes:", m, "| topic:", t or "(most popular)")
+          if not cfg.get("demo") and not os.environ.get("GEMINI_API_KEY") and not (
+                  os.environ.get("ECON_LLM") == "anthropic" and os.environ.get("ANTHROPIC_API_KEY")):
+              raise SystemExit("No script model: add the repository secret GEMINI_API_KEY (free key from "
+                               "aistudio.google.com) or set demo to true in econ/run.json.")
+          PY
+      - name: Demo script (only when run.json says demo)
+        if: env.ECON_DEMO == 'true'
+        run: python econ/demo.py --out out/econ
+      - name: Find what's popular now
+        if: env.ECON_DEMO != 'true'
+        run: python econ/trends.py --out out/econ
+      - name: Pick the topic and collect checked facts
+        if: env.ECON_DEMO != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python econ/research.py --out out/econ
+      - name: Write and fact-check the script
+        if: env.ECON_DEMO != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python econ/script.py --out out/econ
+      - name: Voices and timeline
+        run: python econ/voice.py --out out/econ
+      - name: Pick the Shorts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python econ/shorts.py --out out/econ
+      - name: Show the script and sources in the log
+        run: |
+          python - <<'PY'
+          import json
+          s = json.load(open("out/econ/script.json"))
+          print("TITLE:", s["title"])
+          for sec in s["sections"]:
+              print("\n##", sec["title"])
+              for ln in sec["lines"]:
+                  v = (ln.get("visual") or {}).get("type", "host")
+                  print(f"{s['hosts'][ln['who']]}: {ln['text']}  [{','.join(ln.get('facts') or [])}] <{v}>")
+          print("\nFACT CHECK:", json.dumps(s.get("fact_check")))
+          PY
+          cat out/econ/sources.md
+          cat out/econ/shorts.json
+      - name: Split the 3D frames into shards
+        id: frames
+        run: |
+          echo "shards=$(python econ/plan_frames.py --out out/econ --max-shards 40 --min-per-shard 30)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: econ-plan
+          path: out/econ
+          retention-days: 3
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: econ/requirements-render.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libsm6 libgl1 libegl1
+      - run: pip install -r econ/requirements-render.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: econ-plan
+          path: out/econ
+      - name: Render 3D frames
+        run: |
+          python econ/scene3d.py --timeline out/econ/timeline.json --out out/frames \
+            --frames-file out/econ/shards/shard_${{ matrix.shard }}.json --samples 6 2>&1 | grep -E "done|Error|Traceback" || true
+          ls out/frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shard }}
+          path: out/frames
+          retention-days: 2
+          if-no-files-found: ignore
+
+  compose:
+    needs: [plan, render]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # scheduled runs add their topic to econ/history.json so it isn't picked again
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: econ/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-inter
+      - run: pip install -r econ/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: econ-plan
+          path: out/econ
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: out/frames
+          merge-multiple: true
+      - name: Put the video and Shorts together
+        run: |
+          ls out/frames | wc -l
+          python econ/compose.py --out out/econ --frames out/frames --video-dir out/video
+          for f in sources.md factcheck.md metadata.md script.json shorts.json trends.json; do [ -f "out/econ/$f" ] && cp "out/econ/$f" out/video/; done
+          python - <<'PY'
+          import json
+          r = json.load(open("out/econ/research.json"))
+          json.dump({"date": r["date"], "topic": r["topic"]["topic"], "historical_event": r["topic"]["historical_event"]},
+                    open("out/video/history_entry.json", "w"), indent=1)
+          PY
+          ls -la out/video
+      - uses: actions/upload-artifact@v4
+        with:
+          name: econ-video
+          path: out/video
+          retention-days: 30
+      - name: Remember the topic (scheduled runs only)
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import json
+          h = json.load(open("econ/history.json"))
+          h.append(json.load(open("out/video/history_entry.json")))
+          json.dump(h, open("econ/history.json", "w"), indent=1, ensure_ascii=False)
+          PY
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add econ/history.json
+          git diff --cached --quiet || git commit -m "econ: video topic $(date -u +%F) [skip ci]"
+          git pull --rebase --autostash origin "${{ github.ref_name }}" && git push
