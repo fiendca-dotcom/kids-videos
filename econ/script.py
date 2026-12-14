@@ -22,12 +22,18 @@ WPM = 150  # edge-tts English voices speak at about this pace, with the pauses b
 HOSTS = {"A": "Theo", "B": "Mia"}
 EMOTIONS = ["neutral", "happy", "excited", "surprised", "sad", "thinking"]
 
-STYLE = ("You write scripts for 'Then & Now Economics', an English YouTube channel. Two animated hosts talk to each "
-         "other and to the viewer: THEO (A), calm and curious, asks the questions a viewer would ask; MIA (B), quick "
-         "and warm, explains with vivid, concrete detail. Short spoken sentences (under 22 words), plain words, no "
-         "jargon without a one-line explanation, no lists read aloud, no stage directions, no emojis. Be accurate and "
-         "fair: never invent numbers, dates, names, quotes or causes; use only the facts given and cite their ids. "
-         "No investment advice and no partisan opinions.")
+STYLE = ("You write scripts for 'Then & Now Economics', a fun English YouTube channel. Two animated hosts talk to "
+         "each other and to the viewer like two friends who love a good story: THEO (A), curious and a bit of a "
+         "skeptic, asks what the viewer is thinking and reacts with honest surprise; MIA (B), quick, warm and "
+         "playful, tells the history like a great storyteller, setting the scene so the viewer can picture it. "
+         "Make it entertaining: playful banter, light teasing between the hosts, jokes about how strange the real "
+         "story is, everyday comparisons, little quiz questions to each other and to the viewer, and a small "
+         "cliffhanger at the end of each section. The fun comes from reactions, comparisons and how the story is "
+         "told, never from made-up details. Short spoken sentences (under 22 words), plain words, no jargon "
+         "without a one-line explanation, no lists read aloud, no stage directions, no emojis. Be accurate and "
+         "fair: never invent numbers, dates, names, quotes or causes; use only the facts given and cite their "
+         "ids. A comparison or joke must not state a new fact or number. No investment advice and no partisan "
+         "opinions.")
 
 
 NUM_RE = re.compile(r"(?<![\w.])\$?\d[\d,]*(?:\.\d+)?")
@@ -98,23 +104,47 @@ def spread(facts, limit):
 
 
 def outline(res, minutes):
-    n = max(2, round(minutes * 0.9))
+    n = max(2, round(minutes * 1.1))
     t = res["topic"]
     series = "\n".join(f"- {s['id']}: {s['name']} ({s['rows'][0][0][:4]}-{s['rows'][-1][0][:4]})" for s in res["series"])
+    story = t.get("historical_story") or ""
     user = (f"Topic: {t['topic']}\nWhy now: {t.get('why_now', '')}\nHistorical parallel: {t['historical_event']}\n"
-            f"Hook question: {t.get('hook', '')}\n\nChecked facts (id [source] text):\n{fact_table(spread(res['facts'], 90), width=150)}\n\n"
+            + (f"Story idea (not checked; use it only where the checked facts support it): {story}\n" if story else "")
+            + f"Hook question: {t.get('hook', '')}\n\nChecked facts (id [source] text):\n"
+            f"{fact_table(spread(res['facts'], 110), width=150)}\n\n"
             f"Data series available for charts:\n{series or '- none'}\n\n"
-            f"Plan a {minutes}-minute video in exactly {n} sections. Section 1 opens with a strong hook about what is "
-            "happening now and promises the historical story. The middle sections tell the historical event as a "
-            "story (causes, what happened, who was hurt, what fixed it) and compare it with today. The last section "
-            "says what is the same, what is different, and what to watch next, then a one-line sign-off asking "
-            "viewers which past crisis they want next. Return JSON {\"title\": YouTube title under 70 characters, "
+            f"Plan a fun {minutes:g}-minute video in exactly {n} sections, built around one surprising historical "
+            "fact or moment from the checked facts (the centerpiece). Section 1 is a cold open: drop the viewer "
+            "into that historical moment as a vivid scene, then jump to today and promise to connect the two. "
+            "The middle sections tell the historical story in order, with its odd decisions, colorful details and "
+            "the people involved (causes, what happened, who won and who lost, what fixed it), and keep comparing it "
+            "with today. One middle section is a playful quiz or 'guess what happened next' moment between the hosts. "
+            "Every section except the last ends on a small cliffhanger. The last section says what is the same, "
+            "what is different, and what to watch next, then a one-line sign-off asking viewers which strange moment "
+            "from history they want next. Return JSON {\"title\": YouTube title under 70 characters, "
+            "\"centerpiece\": the fact id of the central historical fact, "
             "\"sections\": [{\"title\": 2-5 words, \"goal\": one sentence, \"fact_ids\": [6-14 fact ids to use]}]}")
-    out = ask_json(STYLE, user, temperature=0.5, key="sections")
+    out = ask_json(STYLE, user, temperature=0.6, key="sections")
     secs = [s for s in out.get("sections") or [] if isinstance(s, dict) and s.get("title")][:n]
     if not secs:
         raise SystemExit("the model returned no outline")
     return out.get("title") or t.get("title") or t["topic"], secs
+
+
+def extra_section(res, title, secs_done, unused):
+    """Plan one more section from facts not used yet, to go just before the ending."""
+    user = (f"Video: {title}\nHistorical parallel: {res['topic']['historical_event']}\n"
+            f"Sections so far: {'; '.join(secs_done)}\n\nFacts not used yet (id [source] text):\n"
+            f"{fact_table(unused, width=150)}\n\nThe video is too short. Plan ONE more fun section that fits just "
+            "before the final section: more surprising details from the story, a 'did you know' round, or a quiz "
+            "between the hosts, using only these facts. Return JSON {\"title\": 2-5 words, \"goal\": one sentence, "
+            "\"fact_ids\": [6-14 fact ids from the list]}")
+    out = ask_json(STYLE, user, temperature=0.6)
+    if not isinstance(out, dict) or not out.get("title"):
+        return None
+    ids = {f["id"] for f in unused}
+    out["fact_ids"] = [f for f in out.get("fact_ids") or [] if f in ids] or [f["id"] for f in unused[:12]]
+    return out
 
 
 VISUAL_HELP = (
@@ -144,8 +174,12 @@ def write_section(res, title, sec, i, n, prev_tail, words, said=()):
                + ", ".join(sorted(said, key=lambda x: int(x[1:]))) + "\n\n" if said else "")
             + f"{VISUAL_HELP}\n\nWrite about {words} words of dialogue for this section, alternating A and B "
             "naturally (not strictly). State each fact only once in the section. Every line that states a fact cites its fact ids; a line with no facts may only "
-            "react, ask, or connect ideas. Section 1 starts with the hook, spoken straight to the viewer. "
-            + ("This is the last section: end with the sign-off. " if i == n - 1 else "Don't sign off yet. ")
+            "react, ask, joke, compare or connect ideas. Keep it playful: banter, honest surprise, a question to the "
+            "viewer now and then. "
+            + ("Section 1 is the cold open: start inside the historical moment as a vivid scene, spoken straight to "
+               "the viewer, then jump to today. " if i == 0 else "")
+            + ("This is the last section: end with the sign-off. " if i == n - 1 else
+               "Don't sign off yet; end on a small cliffhanger that makes the viewer want the next part. ")
             + "Return JSON {\"lines\": [{\"who\": \"A\" or \"B\", \"text\": spoken words, \"facts\": [ids], "
             "\"emotion\": one of " + "/".join(EMOTIONS) + ", \"visual\": {...}}]}")
     out = ask_json(STYLE, user, temperature=0.6, key="lines")
@@ -247,13 +281,14 @@ def main():
     res = load(os.path.join(a.out, "research.json"))
     fmap = {f["id"]: f for f in res["facts"]}
     title, secs = outline(res, a.minutes)
-    total_words = int(a.minutes * WPM)
-    log, sections, prev_tail, said, written = [], [], "", set(), 0
+    min_words = int(a.minutes * WPM)          # the floor: the video must not be shorter than this
+    total_words = int(min_words * 1.08)       # aim a little above it, since the check drops some lines
+    log, prev_tail, said, written = [], "", set(), 0
     stats = {"lines": 0, "fixed": 0, "dropped": 0, "visuals_dropped": 0}
-    for i, sec in enumerate(secs):
-        # carry any shortfall forward, and ask for a little extra since the check drops some lines
-        per = max(80, min(int(total_words / len(secs) * 1.8), int((total_words - written) / (len(secs) - i) * 1.15)))
-        lines = write_section(res, title, sec, i, len(secs), prev_tail, per, said)
+
+    def run_section(sec, i, n, words):
+        nonlocal prev_tail, written
+        lines = write_section(res, title, sec, i, n, prev_tail, words, said)
         verdict = check_section(res, sec["title"], lines, fmap) if lines else {}
         kept = []
         for k, ln in enumerate(lines):
@@ -294,11 +329,45 @@ def main():
                         "why": note, "facts": ln["facts"]})
             kept.append(ln)
         written += sum(len(l["text"].split()) for l in kept)
-        if kept:
-            kept[0]["section"] = sec["title"]
-            sections.append({"title": sec["title"], "lines": kept})
-            prev_tail = "\n".join(f"{HOSTS[l['who']]}: {l['text']}" for l in kept[-3:])
-        print(f"section {i + 1}/{len(secs)} {sec['title']}: {len(kept)}/{len(lines)} lines kept")
+        print(f"section {i + 1}/{n} {sec['title']}: {len(kept)}/{len(lines)} lines kept, {written} words so far")
+        if not kept:
+            return None
+        kept[0]["section"] = sec["title"]
+        prev_tail = "\n".join(f"{HOSTS[l['who']]}: {l['text']}" for l in kept[-3:])
+        return {"title": sec["title"], "lines": kept}
+
+    sections = []
+    body, last = secs[:-1], secs[-1]
+    for i, sec in enumerate(body):
+        # carry any shortfall forward, and ask for a little extra since the check drops some lines
+        left = len(secs) - i
+        per = max(90, min(int(total_words / len(secs) * 1.8), int((total_words - written) / left * 1.15)))
+        got = run_section(sec, i, len(secs), per)
+        if got:
+            sections.append(got)
+    # still short before the ending? add sections from facts not used yet (the ending needs ~1/len(secs) of the words)
+    end_words = max(110, int(total_words / len(secs)))
+    tries = 0
+    while written + end_words < total_words and tries < 4:
+        tries += 1
+        unused = [f for f in res["facts"] if f["id"] not in said]
+        if len(unused) < 5:
+            print("not enough unused facts for another section")
+            break
+        sec = extra_section(res, title, [s["title"] for s in sections], unused[:60])
+        if not sec:
+            continue
+        want = max(150, min(320, int((total_words - written - end_words) * 1.15)))
+        print(f"too short ({written} words), adding a section: {sec['title']}")
+        got = run_section(sec, len(sections), len(sections) + 2, want)
+        if got:
+            sections.append(got)
+    per = max(110, int((total_words - written) * 1.15))
+    got = run_section(last, len(sections), len(sections) + 1, min(per, 400))
+    if got:
+        sections.append(got)
+    if written < min_words:
+        print(f"WARNING: the script is {written} words (~{written / WPM:.1f} min), under the {a.minutes:g}-minute goal")
     if stats["lines"] == 0 or stats["dropped"] > 0.3 * stats["lines"]:
         raise SystemExit(f"too many lines failed the fact check ({stats['dropped']} of {stats['lines']}); not making a video")
     words = sum(len(l["text"].split()) for s in sections for l in s["lines"])
