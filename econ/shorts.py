@@ -15,7 +15,7 @@ from common import load, save
 from llm import ask_json
 from script import nums
 
-MIN_S, MAX_S, TARGET = 24.0, 38.0, 30.0
+MIN_S, MAX_S, TARGET = 20.0, 31.0, 28.0
 
 
 def span_secs(lines, i, j, fps):
