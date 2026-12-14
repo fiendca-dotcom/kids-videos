@@ -103,7 +103,7 @@ def _github(system, user, temperature, max_tokens):
                     data = json.loads(raw)
                     content = data["choices"][0]["message"]["content"]
                 except (ValueError, KeyError, IndexError, TypeError):
-                    last = f"{model}: HTTP {status} ({ctype}) unexpected body: {raw[:300]!r}"
+                    last = f"{model}: HTTP {status} ({ctype}) unexpected body: {raw[:300]!r} sent {len(json.dumps(body))} bytes"
                     print("LLM", last, flush=True)
                     time.sleep(8 * (attempt + 1))
                     if attempt >= 2:

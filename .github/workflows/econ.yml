@@ -63,6 +63,15 @@ jobs:
           PY
       - name: Find what's popular now
         run: python econ/trends.py --out out/econ
+      - name: Check the free model service (diagnostic)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -i -X POST https://models.github.ai/inference/chat/completions \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/json" \
+            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Say hi"}],"max_tokens":20}' | head -c 1500
+          echo
       - name: Pick the topic and collect checked facts
         env:
           GITHUB_TOKEN: ${{ github.token }}
