@@ -14,6 +14,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 GITHUB_URL = "https://models.github.ai/inference/chat/completions"
@@ -59,6 +60,31 @@ def parse_json(text):
     raise LLMError("model did not return JSON: " + text[:300])
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib turns a redirected POST into a GET without the body; follow redirects ourselves instead."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _post(url, payload, headers, timeout=240):
+    for _ in range(5):
+        req = urllib.request.Request(url, data=payload, method="POST", headers=headers)
+        try:
+            with _OPENER.open(req, timeout=timeout) as r:
+                return r.status, r.headers.get("content-type", ""), r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303, 307, 308) and e.headers.get("location"):
+                url = urllib.parse.urljoin(url, e.headers["location"])
+                print("LLM endpoint redirected to", url.split("?")[0], flush=True)
+                continue
+            raise
+    raise LLMError("too many redirects")
+
+
 def _github(system, user, temperature, max_tokens):
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_MODELS_TOKEN")
     if not token:
@@ -69,13 +95,10 @@ def _github(system, user, temperature, max_tokens):
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         for attempt in range(6):
-            req = urllib.request.Request(GITHUB_URL, data=json.dumps(body).encode(), method="POST", headers={
-                "Authorization": f"Bearer {token}", "Content-Type": "application/json",
-                "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+            headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                       "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
             try:
-                with urllib.request.urlopen(req, timeout=240) as r:
-                    raw = r.read()
-                    status, ctype = r.status, r.headers.get("content-type", "")
+                status, ctype, raw = _post(GITHUB_URL, json.dumps(body).encode(), headers)
                 try:
                     data = json.loads(raw)
                     content = data["choices"][0]["message"]["content"]
