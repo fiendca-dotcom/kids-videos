@@ -158,7 +158,7 @@ jobs:
         run: |
           ls out/frames | wc -l
           python econ/compose.py --out out/econ --frames out/frames --video-dir out/video
-          cp out/econ/{sources.md,factcheck.md,metadata.md,script.json,shorts.json,trends.json} out/video/
+          for f in sources.md factcheck.md metadata.md script.json shorts.json trends.json; do [ -f "out/econ/$f" ] && cp "out/econ/$f" out/video/; done
           python - <<'PY'
           import json
           r = json.load(open("out/econ/research.json"))
