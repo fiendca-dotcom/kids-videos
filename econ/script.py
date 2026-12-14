@@ -32,8 +32,9 @@ STYLE = ("You write scripts for 'Then & Now Economics', a fun English YouTube ch
          "told, never from made-up details. Short spoken sentences (under 22 words), plain words, no jargon "
          "without a one-line explanation, no lists read aloud, no stage directions, no emojis. Be accurate and "
          "fair: never invent numbers, dates, names, quotes or causes; use only the facts given and cite their "
-         "ids. A comparison or joke must not state a new fact or number. No investment advice and no partisan "
-         "opinions.")
+         "ids. A comparison, joke or cliffhanger must not state a new fact or number, or claim what happened; a "
+         "cliffhanger only asks or teases. A quiz's answer must be a cited fact, and it is revealed right after "
+         "the guess. No investment advice and no partisan opinions.")
 
 
 NUM_RE = re.compile(r"(?<![\w.])\$?\d[\d,]*(?:\.\d+)?")
