@@ -110,8 +110,8 @@ def outline(res, minutes):
             "says what is the same, what is different, and what to watch next, then a one-line sign-off asking "
             "viewers which past crisis they want next. Return JSON {\"title\": YouTube title under 70 characters, "
             "\"sections\": [{\"title\": 2-5 words, \"goal\": one sentence, \"fact_ids\": [6-14 fact ids to use]}]}")
-    out = ask_json(STYLE, user, temperature=0.5)
-    secs = [s for s in out.get("sections") or [] if s.get("title")][:n]
+    out = ask_json(STYLE, user, temperature=0.5, key="sections")
+    secs = [s for s in out.get("sections") or [] if isinstance(s, dict) and s.get("title")][:n]
     if not secs:
         raise SystemExit("the model returned no outline")
     return out.get("title") or t.get("title") or t["topic"], secs
@@ -145,9 +145,11 @@ def write_section(res, title, sec, i, n, prev_tail, words):
             + ("This is the last section: end with the sign-off. " if i == n - 1 else "Don't sign off yet. ")
             + "Return JSON {\"lines\": [{\"who\": \"A\" or \"B\", \"text\": spoken words, \"facts\": [ids], "
             "\"emotion\": one of " + "/".join(EMOTIONS) + ", \"visual\": {...}}]}")
-    out = ask_json(STYLE, user, temperature=0.6)
+    out = ask_json(STYLE, user, temperature=0.6, key="lines")
     lines = []
     for ln in out.get("lines") or []:
+        if not isinstance(ln, dict):
+            continue
         text = re.sub(r"\s+", " ", str(ln.get("text") or "")).strip().strip('"')
         if not text:
             continue
@@ -174,9 +176,11 @@ def check_section(res, sec_title, lines, fmap):
             f"Section: {sec_title}\n\n" + "\n".join(rows) +
             "\n\nReturn JSON {\"lines\": [{\"line\": index, \"pass\": true/false, \"problem\": short, \"fix\": text}]}")
     out = ask_json("You are a strict fact-checker for an economics video. You only judge against the given facts.",
-                   user, temperature=0.0, tier="fast")
+                   user, temperature=0.0, tier="fast", key="lines")
     res_ = {}
     for r in out.get("lines") or []:
+        if not isinstance(r, dict):
+            continue
         try:
             k = int(r.get("line"))
         except (TypeError, ValueError):

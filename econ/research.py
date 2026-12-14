@@ -52,8 +52,8 @@ def candidates(trends, history, override=None):
             "\"title\" (YouTube title under 70 characters, curiosity-driven, no clickbait lies), "
             "\"viral\" (1-10: how strongly a general audience would want to click), "
             "\"history_fit\" (1-10: how close and well-documented the parallel is)}]}")
-    out = ask_json(system, user, temperature=0.5)
-    topics = out.get("topics") or []
+    out = ask_json(system, user, temperature=0.5, key="topics")
+    topics = [t for t in out.get("topics") or [] if isinstance(t, dict)]
     for t in topics:
         kws = [k.lower() for k in t.get("keywords", []) if k]
         hit_items = set(i for i in t.get("item_indexes", []) if isinstance(i, int) and 0 <= i < len(items))
@@ -187,11 +187,13 @@ def extract_facts(src, topic, max_chars=13000):
                 "and years. Return JSON {\"facts\": [{\"fact\": one plain sentence that states only what the quote "
                 "says, \"quote\": the exact supporting words copied from the text (10-45 words)}]}")
         try:
-            out = ask_json(system, user, temperature=0.1, tier="fast")
+            out = ask_json(system, user, temperature=0.1, tier="fast", key="facts")
         except Exception as e:
             print("fact extraction failed for", src["title"], e)
             continue
         for f in out.get("facts") or []:
+            if not isinstance(f, dict):
+                continue
             q, s = (f.get("quote") or "").strip(), (f.get("fact") or "").strip()
             if not q or not s or not quote_in(q, text):
                 continue

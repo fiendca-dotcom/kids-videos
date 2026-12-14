@@ -265,8 +265,9 @@ def _anthropic(system, user, max_tokens):
     return "".join(b.text for b in resp.content if b.type == "text")
 
 
-def ask_json(system, user, temperature=0.4, max_tokens=3500, tier="best"):
-    """One model call that must return a JSON object. tier "best" for writing, "fast" for checking/extraction."""
+def ask_json(system, user, temperature=0.4, max_tokens=3500, tier="best", key=None):
+    """One model call that must return a JSON object. tier "best" for writing, "fast" for checking/extraction.
+    Models sometimes return the bare list instead of {key: [...]}; with key set, that list is wrapped."""
     prov = provider()
     CALLS["provider"] = prov
     for attempt in range(3):
@@ -278,7 +279,12 @@ def ask_json(system, user, temperature=0.4, max_tokens=3500, tier="best"):
         else:
             text = _github(system, user, temperature, max_tokens)
         try:
-            return parse_json(text)
+            out = parse_json(text)
+            if isinstance(out, list) and key:
+                return {key: out}
+            if isinstance(out, dict):
+                return out
+            raise LLMError(f"expected a JSON object, got {type(out).__name__}")
         except LLMError as e:
             print("retrying after bad JSON:", e, flush=True)
             user = user + "\n\nYour last reply was not valid JSON. Reply with exactly one JSON object."

@@ -102,7 +102,7 @@ def main():
             "long in total (add about 0.35 s per gap between lines). Return JSON {\"shorts\": [{\"start\": first line "
             "index, \"end\": last line index, \"hook\": on-screen hook text under 8 words that only says what the "
             "lines say, \"title\": Short title under 60 characters with #shorts}]}",
-            temperature=0.4)
+            temperature=0.4, key="shorts")
         picks = valid(lines, out.get("shorts") or [], fps)
     except Exception as e:  # the model is optional here
         print("model pick failed:", e)
