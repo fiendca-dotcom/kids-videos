@@ -1,11 +1,16 @@
 """The language model that picks topics and writes scripts.
 
-Two providers:
-  github  (default, free)  GitHub Models, called with the workflow's own GITHUB_TOKEN (needs `permissions: models: read`).
-                            Free tier limits per request: about 8,000 tokens in and 4,000 out, and a daily request cap,
-                            so the pipeline keeps every prompt small and splits the script into sections.
+Providers, chosen in this order:
   anthropic (paid, opt-in) Claude through the official Anthropic SDK. Used only when the repository has an
                             ANTHROPIC_API_KEY secret AND the variable ECON_LLM is set to "anthropic".
+  gemini   (free key)       Google's Gemini API free tier, used when the repository has a GEMINI_API_KEY secret.
+                            Free limits are per Google project: Flash models about 5 requests a minute and
+                            20 a day, Flash-Lite about 15 a minute and 500 a day (late 2026). Writing calls
+                            ("best") use Flash first; checking and extraction calls ("fast") use Flash-Lite, so a
+                            video stays inside one day's free quota. Google may use free-tier prompts to improve
+                            its products; the prompts here are public news and data, nothing private.
+  github   (fallback)       GitHub Models with the workflow's own token. In December 2026 it answered every
+                            request on this account with a bare "OK", so it is only a last resort.
 
 Every call asks for JSON and returns the parsed object.
 """
@@ -29,10 +34,113 @@ class LLMError(RuntimeError):
 
 
 def provider():
-    want = os.environ.get("ECON_LLM", "github").strip().lower()
+    want = os.environ.get("ECON_LLM", "").strip().lower()
     if want == "anthropic" and os.environ.get("ANTHROPIC_API_KEY"):
         return "anthropic"
+    if want != "github" and os.environ.get("GEMINI_API_KEY"):
+        return "gemini"
     return "github"
+
+
+# ---------- Gemini (free key) ----------
+GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_GEM = {"models": None, "spent": set(), "last": 0.0}
+GEMINI_GAP = float(os.environ.get("ECON_GEMINI_GAP", "13"))  # seconds between calls: Flash allows ~5 a minute
+
+
+def _ver(name):
+    m = re.search(r"gemini-(\d+(?:\.\d+)?)", name)
+    return float(m.group(1)) if m else 0.0
+
+
+def _gemini_models():
+    """(best, fast): ordered model ids that this key can call, newest first."""
+    if _GEM["models"]:
+        return _GEM["models"]
+    key = os.environ["GEMINI_API_KEY"]
+    names = []
+    url = GEMINI_BASE + "/models?pageSize=200"
+    try:
+        req = urllib.request.Request(url, headers={"x-goog-api-key": key})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            for m in json.load(r).get("models", []):
+                if "generateContent" in m.get("supportedGenerationMethods", []):
+                    names.append(m["name"].split("/", 1)[-1])
+    except urllib.error.HTTPError as e:
+        raise LLMError(f"Gemini key rejected when listing models: HTTP {e.code} {e.read()[:300]!r}")
+    skip = ("image", "tts", "live", "audio", "embed", "vision", "thinking", "exp", "learnlm", "computer", "robotics",
+            "native", "latest")
+    plain = [n for n in names if n.startswith("gemini-") and not any(w in n for w in skip)]
+    stable = [n for n in plain if "preview" not in n] or plain
+    flash = sorted([n for n in stable if "flash" in n and "lite" not in n], key=_ver, reverse=True)
+    lite = sorted([n for n in stable if "flash-lite" in n or "flash_lite" in n], key=_ver, reverse=True)
+    env_best = [m for m in os.environ.get("ECON_GEMINI_BEST", "").split(",") if m]
+    env_fast = [m for m in os.environ.get("ECON_GEMINI_FAST", "").split(",") if m]
+    best = env_best or (flash[:2] + lite[:2])
+    fast = env_fast or (lite[:2] + flash[:2])
+    if not best:
+        raise LLMError("this Gemini key can't call any Flash model; models seen: " + ", ".join(names[:30]))
+    print("Gemini models - writing:", best, "| checking:", fast, flush=True)
+    _GEM["models"] = (best, fast)
+    return _GEM["models"]
+
+
+def _gemini(system, user, temperature, max_tokens, tier):
+    key = os.environ["GEMINI_API_KEY"]
+    best, fast = _gemini_models()
+    last = None
+    for model in (best if tier == "best" else fast):
+        if model in _GEM["spent"]:
+            continue
+        body = {"systemInstruction": {"parts": [{"text": system + "\nReply with one JSON object and nothing else."}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens + 12000,
+                                     "responseMimeType": "application/json"}}
+        for attempt in range(6):
+            wait = _GEM["last"] + GEMINI_GAP - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            _GEM["last"] = time.time()
+            req = urllib.request.Request(f"{GEMINI_BASE}/models/{model}:generateContent", method="POST",
+                                         data=json.dumps(body).encode(),
+                                         headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    data = json.load(r)
+            except urllib.error.HTTPError as e:
+                msg = e.read().decode(errors="replace")[:1500]
+                last = f"{model}: HTTP {e.code} {msg[:300]}"
+                print("LLM", last, flush=True)
+                if e.code == 429:
+                    if "PerDay" in msg or "per day" in msg.lower():
+                        _GEM["spent"].add(model)  # today's free quota for this model is used up
+                        break
+                    m = re.search(r'"retryDelay":\s*"(\d+)', msg)
+                    time.sleep(min(int(m.group(1)) + 2 if m else 30 * (attempt + 1), 120))
+                    continue
+                if e.code in (500, 502, 503, 504):
+                    time.sleep(15 * (attempt + 1))
+                    continue
+                if e.code in (401, 403):
+                    raise LLMError("the Gemini key was refused: " + msg[:300])
+                break  # 400/404: try the next model
+            except (urllib.error.URLError, TimeoutError) as e:
+                last = f"{model}: {e!r}"
+                time.sleep(15 * (attempt + 1))
+                continue
+            cands = data.get("candidates") or []
+            parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
+            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+            if not text.strip():
+                why = cands[0].get("finishReason") if cands else (data.get("promptFeedback") or {}).get("blockReason")
+                last = f"{model}: empty reply ({why})"
+                print("LLM", last, flush=True)
+                if why in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST"):
+                    break
+                continue
+            CALLS["model"] = model
+            return text
+    raise LLMError("Gemini failed: " + str(last))
 
 
 def parse_json(text):
@@ -157,14 +265,18 @@ def _anthropic(system, user, max_tokens):
     return "".join(b.text for b in resp.content if b.type == "text")
 
 
-def ask_json(system, user, temperature=0.4, max_tokens=3500):
-    """One model call that must return a JSON object."""
+def ask_json(system, user, temperature=0.4, max_tokens=3500, tier="best"):
+    """One model call that must return a JSON object. tier "best" for writing, "fast" for checking/extraction."""
     prov = provider()
     CALLS["provider"] = prov
     for attempt in range(3):
         CALLS["n"] += 1
-        text = _anthropic(system, user, max_tokens) if prov == "anthropic" else _github(system, user, temperature,
-                                                                                         max_tokens)
+        if prov == "anthropic":
+            text = _anthropic(system, user, max_tokens)
+        elif prov == "gemini":
+            text = _gemini(system, user, temperature, max_tokens, tier)
+        else:
+            text = _github(system, user, temperature, max_tokens)
         try:
             return parse_json(text)
         except LLMError as e:

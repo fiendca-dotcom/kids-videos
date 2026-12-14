@@ -36,6 +36,7 @@ jobs:
       # Optional paid model, off unless both are set by the repository owner
       ECON_LLM: ${{ vars.ECON_LLM }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -60,6 +61,10 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a") as f:
               f.write(f"ECON_MINUTES={m}\nECON_TOPIC={t}\nECON_DEMO={'true' if cfg.get('demo') else 'false'}\n")
           print("minutes:", m, "| topic:", t or "(most popular)")
+          if not cfg.get("demo") and not os.environ.get("GEMINI_API_KEY") and not (
+                  os.environ.get("ECON_LLM") == "anthropic" and os.environ.get("ANTHROPIC_API_KEY")):
+              raise SystemExit("No script model: add the repository secret GEMINI_API_KEY (free key from "
+                               "aistudio.google.com) or set demo to true in econ/run.json.")
           PY
       - name: Demo script (only when run.json says demo)
         if: env.ECON_DEMO == 'true'

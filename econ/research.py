@@ -187,7 +187,7 @@ def extract_facts(src, topic, max_chars=13000):
                 "and years. Return JSON {\"facts\": [{\"fact\": one plain sentence that states only what the quote "
                 "says, \"quote\": the exact supporting words copied from the text (10-45 words)}]}")
         try:
-            out = ask_json(system, user, temperature=0.1)
+            out = ask_json(system, user, temperature=0.1, tier="fast")
         except Exception as e:
             print("fact extraction failed for", src["title"], e)
             continue

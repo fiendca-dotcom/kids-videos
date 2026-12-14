@@ -174,7 +174,7 @@ def check_section(res, sec_title, lines, fmap):
             f"Section: {sec_title}\n\n" + "\n".join(rows) +
             "\n\nReturn JSON {\"lines\": [{\"line\": index, \"pass\": true/false, \"problem\": short, \"fix\": text}]}")
     out = ask_json("You are a strict fact-checker for an economics video. You only judge against the given facts.",
-                   user, temperature=0.0)
+                   user, temperature=0.0, tier="fast")
     res_ = {}
     for r in out.get("lines") or []:
         try:

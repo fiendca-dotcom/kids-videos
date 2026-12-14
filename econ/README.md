@@ -21,11 +21,18 @@ Nothing is published. Each run leaves an artifact `econ-video` with `full.mp4`, 
 
 ## Model for the script
 
-Default: GitHub Models (`openai/gpt-4.1`, then `openai/gpt-4.1-mini`), free with the workflow's own token
-(`permissions: models: read`), within the free daily limits.
+Default: Google's Gemini API, free tier, with a repository secret `GEMINI_API_KEY`
+(create the key at aistudio.google.com). Writing calls use the newest Flash models, checking and fact
+extraction use Flash-Lite, so one video fits in a day's free quota (late 2026: Flash about 20 requests a day
+per model, Flash-Lite about 500). Google may use free-tier prompts to improve its products; the prompts are
+public news and data only.
 
 Optional, paid: Claude (`claude-opus-5-5`) through the Anthropic API, used only when both a repository secret
 `ANTHROPIC_API_KEY` exists and the variable `ECON_LLM=anthropic` is set. About $0.35 a video.
+
+GitHub Models is a last resort only: in December 2026 it answered every request on this account with a bare "OK".
+
+`run.json` with `"demo": true` skips the model entirely and renders the short hand-written test script in `demo/`.
 
 ## Running
 
