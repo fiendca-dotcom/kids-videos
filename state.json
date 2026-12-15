@@ -1,5 +1,5 @@
 {
-  "episode": 10,
+  "episode": 11,
   "history": [
     {
       "episode": 1,
@@ -111,14 +111,24 @@
       "theme": "bedtime and nighttime routine",
       "date": "2026-12-13",
       "short_id": "MQJvOL--5IE"
+    },
+    {
+      "episode": 11,
+      "lang": "en",
+      "format": "riddles",
+      "video_id": "ot0bJ-gw9e0",
+      "title": "What is Nuni Wearing? | Winter Clothes Riddles for Kids",
+      "theme": "Winter Clothes and Getting Dressed",
+      "date": "2026-12-15",
+      "short_id": "esGxwZlCZXo"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
-    "animals": 0.3,
-    "story": 0.2,
-    "riddles": 0.0,
-    "letters": 0.2
+    "letters": 0.6,
+    "animals": 0.2,
+    "story": 0.3,
+    "riddles": 0.0
   },
   "letter_pos": {
     "en": 8
