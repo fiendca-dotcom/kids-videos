@@ -1,5 +1,5 @@
 {
-  "episode": 11,
+  "episode": 12,
   "history": [
     {
       "episode": 1,
@@ -121,14 +121,24 @@
       "theme": "Winter Clothes and Getting Dressed",
       "date": "2026-12-15",
       "short_id": "esGxwZlCZXo"
+    },
+    {
+      "episode": 12,
+      "lang": "en",
+      "format": "story",
+      "video_id": "h71GYXgGlhg",
+      "title": "Nuni’s Christmas Cookie Party! | A Story About Sharing for Kids",
+      "theme": "Nuni's Christmas Cookie Party (Sharing)",
+      "date": "2026-12-17",
+      "short_id": "BQgwYp4MW6k"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
-    "letters": 0.6,
+    "riddles": 0.0,
+    "letters": 0.3,
     "animals": 0.2,
-    "story": 0.3,
-    "riddles": 0.0
+    "story": 0.2
   },
   "letter_pos": {
     "en": 8
