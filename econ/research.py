@@ -23,6 +23,11 @@ WIKI = "https://en.wikipedia.org/w/api.php"
 
 
 # ------------------------------------------------------------------ topic choice
+def used_articles(history):
+    """Wikipedia articles whose historical story a past video already told."""
+    return {norm(h["article"]) for h in history if h.get("article")}
+
+
 def candidates(trends, history, override=None):
     items = sorted(trends["items"], key=lambda x: -x["score"])[:90]
     lines = []
@@ -30,7 +35,9 @@ def candidates(trends, history, override=None):
         extra = f" [{it['traffic']} searches]" if it.get("traffic") else (f" [{it['views']:,} views]" if it.get("views") else "")
         lines.append(f"{i}. ({it['source']}){extra} {it['title'][:90]}" +
                      (f" | {it['summary'][:80]}" if it.get("summary") else ""))
-    past = "\n".join(f"- {h['date']}: {h['topic']}" for h in history[-15:]) or "- none yet"
+    past = "\n".join(f"- {h['date']}: {h['topic']} (history: {h.get('historical_event', '?')}"
+                     + (f"; Wikipedia article: {h['article']}" if h.get("article") else "") + ")"
+                     for h in history[-30:]) or "- none yet"
     system = ("You plan videos for an English YouTube channel that explains current economic news through a matching "
               "event from economic history. Videos are at least 8 minutes, two animated hosts, fun and lively, aimed "
               "at curious adults. Pick topics that many people are reading about right now and that have a clear, "
@@ -38,7 +45,8 @@ def candidates(trends, history, override=None):
               "decision, a wild number, an unexpected twist, a person who bet everything). Avoid topics that are mainly about one person's tragedy, crime, or partisan "
               "fights; explain economics, not politics. Never invent facts.")
     user = (f"Today is {dt.date.today():%B %d, %Y}.\n\nTrending items (index, source, title):\n" + "\n".join(lines) +
-            f"\n\nTopics already covered (don't repeat these):\n{past}\n\n" +
+            f"\n\nVideos already made (don't repeat these topics, and never reuse their historical event, story, "
+            f"people or Wikipedia article, even under another name; every video tells a new historical story):\n{past}\n\n" +
             (f"The channel owner asked for this topic: {override}\n\n" if override else "") +
             "Data series you may chart (pick only from these ids):\n" + catalog.catalog_text() +
             "\n\nReturn JSON: {\"topics\": [5 objects, best first, each with: "
@@ -77,7 +85,9 @@ def candidates(trends, history, override=None):
         if override:
             t["score"] += 100 if topics.index(t) == 0 else 0
     done = {norm(h["topic"]) for h in history}
-    topics = [t for t in topics if norm(t.get("topic", "")) not in done]
+    used = used_articles(history)
+    topics = [t for t in topics if norm(t.get("topic", "")) not in done
+              and norm(t.get("historical_wikipedia_title", "")) not in used]
     topics.sort(key=lambda t: -t["score"])
     return topics
 
@@ -218,19 +228,28 @@ def main():
     a = ap.parse_args()
     trends = load(os.path.join(a.out, "trends.json"))
     history = load(a.history, [])
-    topics = candidates(trends, history, a.topic or None)
+    used = used_articles(history)
+    topics = []
+    for attempt in range(2):  # a second batch if every topic re-used a historical story
+        topics = candidates(trends, history, a.topic or None)
+        print("candidate topics:")
+        for t in topics:
+            print(f"  {t['score']:6.1f}  {t['topic']}  <- {t['historical_event']}  ({t['evidence']['items']} items, "
+                  f"{len(t['evidence']['sources'])} sources)")
+        if topics:
+            break
+        print("every proposed topic repeats a past video - asking again")
     if not topics:
         raise SystemExit("the model proposed no usable topic")
-    print("candidate topics:")
-    for t in topics:
-        print(f"  {t['score']:6.1f}  {t['topic']}  <- {t['historical_event']}  ({t['evidence']['items']} items, "
-              f"{len(t['evidence']['sources'])} sources)")
 
     for topic in topics:
         sources = []
         hist = wiki_article(topic.get("historical_wikipedia_title") or topic["historical_event"])
         if not hist:
             print("no Wikipedia article for", topic["historical_event"], "- trying the next topic")
+            continue
+        if norm(hist["title"]) in used:
+            print("the historical story", hist["title"], "was already told in a past video - trying the next topic")
             continue
         sources.append(hist)
         cur = wiki_article(topic.get("current_wikipedia_title"), max_chars=10000)

@@ -181,7 +181,8 @@ jobs:
           python - <<'PY'
           import json
           r = json.load(open("out/econ/research.json"))
-          json.dump({"date": r["date"], "topic": r["topic"]["topic"], "historical_event": r["topic"]["historical_event"]},
+          json.dump({"date": r["date"], "topic": r["topic"]["topic"], "historical_event": r["topic"]["historical_event"],
+                     "article": r["sources"][0]["title"], "story": r["topic"].get("historical_story", "")},
                     open("out/video/history_entry.json", "w"), indent=1)
           PY
           ls -la out/video
