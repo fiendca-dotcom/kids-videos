@@ -1,5 +1,5 @@
 {
-  "episode": 13,
+  "episode": 14,
   "history": [
     {
       "episode": 1,
@@ -141,13 +141,23 @@
       "theme": "Farm Animals",
       "date": "2026-12-20",
       "short_id": "T4E29zrkIt4"
+    },
+    {
+      "episode": 14,
+      "lang": "en",
+      "format": "animals",
+      "video_id": "2-JAWgxjNas",
+      "title": "Nuni’s Colorful Winter Animal Sounds! | Guess the Animal Game",
+      "theme": "Colorful Forest Animals in the Snow",
+      "date": "2026-12-22",
+      "short_id": "zp_g6mfX1mE"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
+    "letters": 0.3,
     "story": 0.1,
     "riddles": 0.1,
-    "letters": 0.3,
     "animals": 0.1
   },
   "letter_pos": {
