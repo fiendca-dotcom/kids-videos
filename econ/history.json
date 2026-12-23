@@ -1,17 +1,36 @@
 [
  {
+  "date": "2026-12-14",
+  "topic": "Fed rate hikes despite market turmoil",
+  "historical_event": "Volcker shock (1979-1982)",
+  "article": "Paul Volcker",
+  "note": "first long test run"
+ },
+ {
+  "date": "2026-12-14",
+  "topic": "White House pressure on the Fed during rate hikes",
+  "historical_event": "Nixon and Fed chairman Martin (1969)",
+  "article": "William McChesney Martin",
+  "story": "Nixon and Fed chairman Martin, October 1969",
+  "note": "test run, not scheduled"
+ },
+ {
   "date": "2026-12-16",
   "topic": "Presidents bullying the Fed over interest rates",
-  "historical_event": "The Johnson-Martin Fed confrontation (1965)"
+  "historical_event": "The Johnson-Martin Fed confrontation (1965)",
+  "article": "William McChesney Martin",
+  "story": "Nixon and Fed chairman Martin, October 1969"
  },
  {
   "date": "2026-12-19",
   "topic": "Bank of Japan rate hikes reach 31-year highs",
-  "historical_event": "Yasushi Mieno pops the Japanese asset bubble (1989–1990)"
+  "historical_event": "Yasushi Mieno pops the Japanese asset bubble (1989–1990)",
+  "article": "Japanese asset price bubble"
  },
  {
   "date": "2026-12-22",
   "topic": "AI chip export bans",
-  "historical_event": "British Machinery Export Bans (1774–1824)"
+  "historical_event": "British Machinery Export Bans (1774–1824)",
+  "article": "Samuel Slater"
  }
 ]
