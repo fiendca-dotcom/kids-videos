@@ -1,5 +1,5 @@
 {
-  "episode": 14,
+  "episode": 15,
   "history": [
     {
       "episode": 1,
@@ -151,16 +151,26 @@
       "theme": "Colorful Forest Animals in the Snow",
       "date": "2026-12-22",
       "short_id": "zp_g6mfX1mE"
+    },
+    {
+      "episode": 15,
+      "lang": "en",
+      "format": "letters",
+      "video_id": "CU0v2U4knrA",
+      "title": "Nuni’s Toy ABCs! | Learn Letters & Toys for Kids",
+      "theme": "toys and colors",
+      "date": "2026-12-24",
+      "short_id": "UrhCkFqzVQk"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
   "format_scores": {
+    "animals": 0.0,
     "letters": 0.3,
     "story": 0.1,
-    "riddles": 0.1,
-    "animals": 0.1
+    "riddles": 0.0
   },
   "letter_pos": {
-    "en": 12
+    "en": 16
   }
 }
