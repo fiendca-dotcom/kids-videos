@@ -1,0 +1,221 @@
+{
+  "_about": "Planned Nuni episodes, used in order. growth.py takes the first entry whose id is not yet in state.json history (plan_id) and skips entries past their not_after date. When the list is used up, the bot goes back to choosing topics itself.",
+  "episodes": [
+    {
+      "id": "p01-farm-sounds",
+      "lang": "en",
+      "format": "animals",
+      "theme": "Farm animal sounds: cow, horse and duck",
+      "title": "Guess the Farm Animal Sound with Nuni! Can You Get All 3?",
+      "hook": "Mooooo! Who is behind the barn door? Can you get all 3?",
+      "outline": [
+        "A closed red barn door, a loud moo, Nuni asks who says moo",
+        "Pause for kids to answer, then reveal: a cow",
+        "Same with a horse (neigh)",
+        "Same with a duck (quack)",
+        "Ending: You got all 3! High five!"
+      ],
+      "keywords": [
+        "guess the animal sound",
+        "farm animal sounds for kids",
+        "animal sounds for toddlers"
+      ],
+      "thumb_text": "WHO SAYS MOO?"
+    },
+    {
+      "id": "p02-knock-knock-snow",
+      "lang": "en",
+      "format": "riddles",
+      "theme": "Knock knock, who is behind the snowy door? Guess and count to 3",
+      "title": "Knock Knock! Who's Behind the Snowy Door? Guess & Count to 3 with Nuni",
+      "hook": "Knock knock! Who is behind the snowy door?",
+      "outline": [
+        "A snowy door opens a little: only long ears show; Nuni counts 1, 2, 3 with the kids and it opens: a rabbit",
+        "Second door, clue is a fluffy tail: a fox",
+        "Third door, clue is a little beak: an owl friend of Nuni",
+        "Ending: 3 friends, 3 doors!"
+      ],
+      "keywords": [
+        "guess who for kids",
+        "winter riddles for kids",
+        "count to 3"
+      ],
+      "thumb_text": "KNOCK KNOCK!"
+    },
+    {
+      "id": "p03-new-year-countdown",
+      "lang": "en",
+      "format": "story",
+      "theme": "Nuni's New Year countdown from 10 to 1 (gentle, no loud fireworks)",
+      "title": "Nuni's New Year Countdown! Count from 10 to 1",
+      "hook": "It's almost New Year! Let's count down together: 10!",
+      "outline": [
+        "Nuni and friends get ready for a small, cosy party",
+        "Each number from 10 down to 1 shows one kind of thing (10 balloons, 9 stars, and so on)",
+        "At 1 everyone jumps together and says Happy New Year",
+        "Calm ending: Nuni says good night"
+      ],
+      "keywords": [
+        "new year countdown for kids",
+        "count down from 10",
+        "counting for kids"
+      ],
+      "thumb_text": "10, 9, 8...",
+      "not_after": "2027-01-01"
+    },
+    {
+      "id": "p04-wild-sounds",
+      "lang": "en",
+      "format": "animals",
+      "theme": "Wild animal sounds: lion, elephant and monkey",
+      "title": "Guess the Wild Animal Sound with Nuni! Lion, Elephant & Monkey",
+      "hook": "ROAR! Whoa, who was that?",
+      "outline": [
+        "Lion silhouette and roar, pause, reveal",
+        "Elephant trumpet sound, pause, reveal",
+        "Monkey sound, pause, reveal",
+        "Ending: Can you roar like a lion?"
+      ],
+      "keywords": [
+        "wild animal sounds",
+        "guess the animal sound",
+        "wild animals for kids"
+      ],
+      "thumb_text": "WHO ROARS?"
+    },
+    {
+      "id": "p05-phonics-qrst",
+      "lang": "en",
+      "format": "letters",
+      "theme": "Phonics: letter sounds Q R S T (queen, rabbit, sun, turtle)",
+      "title": "Q R S T Phonics with Nuni! Learn Letter Sounds for Kids",
+      "hook": "Q says kw! Can you say it with me?",
+      "outline": [
+        "Q: its sound and one word (queen)",
+        "R: its sound and one word (rabbit)",
+        "S: its sound and one word (sun)",
+        "T: its sound and one word (turtle)",
+        "Quick recap of all 4 letters"
+      ],
+      "keywords": [
+        "phonics song for kids",
+        "letter sounds",
+        "abc phonics"
+      ],
+      "thumb_text": "Q R S T",
+      "letters": [
+        "Q",
+        "R",
+        "S",
+        "T"
+      ]
+    },
+    {
+      "id": "p06-ocean-sounds",
+      "lang": "en",
+      "format": "animals",
+      "theme": "Ocean animal sounds: dolphin, whale and seal",
+      "title": "Guess the Ocean Animal Sound with Nuni! Dolphin, Whale & Seal",
+      "hook": "Eee-eee! Who is talking under the water?",
+      "outline": [
+        "Dolphin sound with bubbles, pause, reveal",
+        "Whale song, pause, reveal",
+        "Seal bark, pause, reveal",
+        "Ending: Splash! You got all 3!"
+      ],
+      "keywords": [
+        "ocean animal sounds",
+        "sea animals for kids",
+        "guess the animal sound"
+      ],
+      "thumb_text": "WHO IS IT?"
+    },
+    {
+      "id": "p07-jungle-riddles",
+      "lang": "en",
+      "format": "riddles",
+      "theme": "Who lives in the jungle? Tiger, parrot and zebra riddles",
+      "title": "Who Lives in the Jungle? Jungle Animal Riddles for Kids with Nuni",
+      "hook": "I'm orange, I have stripes, and I go grrr. Who am I?",
+      "outline": [
+        "Tiger: 2 clues and a silhouette, then reveal",
+        "Parrot: clues and a silhouette, then reveal",
+        "Zebra: clues and a silhouette, then reveal",
+        "Ending: all the animals together in the jungle"
+      ],
+      "keywords": [
+        "jungle animals for kids",
+        "animal names for kids",
+        "animal riddles for kids"
+      ],
+      "thumb_text": "WHO AM I?"
+    },
+    {
+      "id": "p08-bedtime-routine",
+      "lang": "en",
+      "format": "story",
+      "theme": "Nuni gets ready for bed: brush teeth, pajamas, a book, lights off",
+      "title": "Nuni Gets Ready for Bed! Brush Teeth, Pajamas & Goodnight Story",
+      "hook": "Yaaawn! It's bedtime. Will you help me get ready?",
+      "outline": [
+        "Brushing teeth together: brush, brush, brush",
+        "Putting on pajamas",
+        "Choosing a book",
+        "Lights off and good night to the moon"
+      ],
+      "keywords": [
+        "bedtime routine for kids",
+        "bedtime story for toddlers",
+        "brush your teeth"
+      ],
+      "thumb_text": "BEDTIME!"
+    },
+    {
+      "id": "p09-five-sounds-fast",
+      "lang": "en",
+      "format": "animals",
+      "theme": "5 animal sounds fast: cow, horse, sheep, chicken and duck",
+      "title": "5 Animal Sounds Fast with Nuni! Can You Get All 5?",
+      "hook": "Ready? 5 sounds, super fast. Go!",
+      "outline": [
+        "5 silhouettes in a row: cow, horse, sheep, chicken, duck",
+        "Each one: the sound, a short pause to guess, the reveal",
+        "Nuni counts how many the kids got",
+        "Ending: Did you get all 5?"
+      ],
+      "keywords": [
+        "animal sounds for kids",
+        "guess the animal sound",
+        "animal sounds quiz"
+      ],
+      "thumb_text": "ALL 5?"
+    },
+    {
+      "id": "p10-phonics-uvwx",
+      "lang": "en",
+      "format": "letters",
+      "theme": "Phonics: letter sounds U V W X (umbrella, van, whale, box)",
+      "title": "U V W X Phonics with Nuni! Learn Letter Sounds for Kids",
+      "hook": "U says uh, like umbrella! Can you say it?",
+      "outline": [
+        "U: umbrella",
+        "V: van",
+        "W: whale",
+        "X: box (the ks sound at the end of the word)",
+        "Quick recap and: Which one was your favorite?"
+      ],
+      "keywords": [
+        "phonics song for kids",
+        "letter sounds",
+        "abc phonics"
+      ],
+      "thumb_text": "U V W X",
+      "letters": [
+        "U",
+        "V",
+        "W",
+        "X"
+      ]
+    }
+  ]
+}

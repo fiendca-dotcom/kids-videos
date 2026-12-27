@@ -133,9 +133,56 @@ def web_trends(lang, key, bot, state):
     return txt
 
 
+PLAN_FILE = "topic_plan.json"
+
+
+def planned_topic(lang, state, root=None, today=None):
+    """Next unused entry of topic_plan.json for this language, or None.
+    An entry counts as used once an upload in state.json history carries its plan_id; entries past
+    their not_after date are skipped. When the list is used up, the bot plans topics itself again."""
+    import pathlib
+    path = pathlib.Path(root or pathlib.Path(__file__).resolve().parent) / PLAN_FILE
+    if not path.exists():
+        return None
+    try:
+        items = json.loads(path.read_text()).get("episodes", [])
+    except Exception as ex:  # noqa: BLE001
+        log("  topic plan unreadable:", str(ex)[:80])
+        return None
+    used = {h.get("plan_id") for h in state.get("history", []) if h.get("plan_id")}
+    today = today or datetime.date.today()
+    for it in items:
+        if it.get("lang", "en") != lang or it.get("id") in used:
+            continue
+        if it.get("not_after") and today > datetime.date.fromisoformat(it["not_after"]):
+            continue
+        return it
+    return None
+
+
+def plan_from_entry(it, formats, fmt):
+    data = {k: it.get(k) for k in ("format", "theme", "title", "hook", "thumb_text", "letters")}
+    data["plan_id"] = it.get("id")
+    if data.get("format") not in formats:
+        data["format"] = fmt
+    data["keywords"] = [k for k in (it.get("keywords") or []) if isinstance(k, str)][:12]
+    beats = "\n".join(f"  {i + 1}. {b}" for i, b in enumerate(it.get("outline") or []))
+    data["brief"] = (f"THIS EPISODE'S THEME (build the whole episode around it): {data.get('theme', '')}\n"
+                     f"Title idea: {data.get('title', '')}\nOpening hook for the first scene: {data.get('hook', '')}\n"
+                     + (f"Episode outline, follow it in this order (stretch each beat over several scenes):\n{beats}\n" if beats else "")
+                     + f"Keywords to use naturally: {', '.join(data['keywords'])}\n")
+    data["why"] = "planned topic from topic_plan.json"
+    return {k: v for k, v in data.items() if v not in (None, "")}
+
+
 def plan(lang, fmt, ep, state, key, bot):
     """-> {"format", "theme", "title", "keywords", "hook", "brief"} or {}"""
     t0 = time.time()
+    it = planned_topic(lang, state)
+    if it:
+        data = plan_from_entry(it, bot.CONFIG["formats"], fmt)
+        log(f"Planned topic {data.get('plan_id')}: {data.get('format')} - {data.get('theme')} | {data.get('title')}")
+        return data
     trend = trending()
     own, scores = own_results(state)
     web = web_trends(lang, key, bot, state)
