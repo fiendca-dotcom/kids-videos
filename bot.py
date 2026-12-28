@@ -998,6 +998,10 @@ def plan_episode(lang, fmt, ep, state):
         alpha = LANG[lang]["alphabet"]
         pos = state.setdefault("letter_pos", {}).get(lang, 0) % len(alpha)
         letters = alpha[pos:pos + 4] or alpha[:4]
+        planned = [x for x in (strat.get("letters") or []) if x in alpha]
+        if planned:  # a planned episode (topic_plan.json) names its own letters
+            letters = planned
+            state["letter_pos"][lang] = alpha.index(planned[0])  # the += len(letters) below then lands right after them
     trends = (strat.get("brief") or "") + youtube_trends()
     try:
         import studio
@@ -1016,7 +1020,7 @@ def plan_episode(lang, fmt, ep, state):
         fmt = "animals"
     elif fmt == "letters":
         state["letter_pos"][lang] = (state["letter_pos"].get(lang, 0) + len(letters)) % len(LANG[lang]["alphabet"])
-    for k in ("keywords", "thumb_text", "theme"):
+    for k in ("keywords", "thumb_text", "theme", "plan_id"):
         if strat.get(k) and not data.get(k):
             data[k] = strat[k]
     return data, fmt
@@ -1044,7 +1048,7 @@ def make_video(lang, fmt, ep, state, out_path):
         print("SEO step failed:", e, flush=True)
     print("Description:\n" + desc, flush=True)
     return {"fallback": bool(data.get("_fallback")), "title": title[:100], "description": desc, "tags": tags, "format": fmt, "theme": data.get("theme", ""),
-            "thumb": extras.get("thumb"), "short": extras.get("short"),
+            "plan_id": data.get("plan_id", ""), "thumb": extras.get("thumb"), "short": extras.get("short"),
             "short_title": (data.get("short_title") or title.split("|")[0].strip())[:88] + " #shorts"}
 
 
@@ -1130,6 +1134,8 @@ def main():
         state["history"].append({"episode": ep, "lang": lang, "format": meta["format"], "video_id": vid,
                                  "title": meta["title"], "theme": meta.get("theme", ""),
                                  "date": datetime.date.today().isoformat()})
+        if meta.get("plan_id"):
+            state["history"][-1]["plan_id"] = meta["plan_id"]  # marks the topic_plan.json entry as used
         state["episode"] = ep
         if LAST_UPLOAD.get("channel_id"):
             state["channel_id"] = LAST_UPLOAD["channel_id"]  # for growth.py's own-results (views per format)
