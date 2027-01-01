@@ -1,5 +1,5 @@
 {
-  "episode": 16,
+  "episode": 18,
   "history": [
     {
       "episode": 1,
@@ -172,6 +172,28 @@
       "date": "2026-12-27",
       "plan_id": "p01-farm-sounds",
       "short_id": "_GyM-PexZBI"
+    },
+    {
+      "episode": 17,
+      "lang": "en",
+      "format": "riddles",
+      "video_id": "WUTQGx50vJE",
+      "title": "Knock Knock! Who's Behind the Snowy Door? Guess & Count to 3 with Nuni",
+      "theme": "Knock knock, who is behind the snowy door? Guess and count to 3",
+      "date": "2026-12-29",
+      "plan_id": "p02-knock-knock-snow",
+      "short_id": "4x6RbeNfOyc"
+    },
+    {
+      "episode": 18,
+      "lang": "en",
+      "format": "story",
+      "video_id": "86DgXn4q0zs",
+      "title": "Nuni's New Year Countdown! Count from 10 to 1",
+      "theme": "Nuni's New Year countdown from 10 to 1 (gentle, no loud fireworks)",
+      "date": "2026-12-31",
+      "plan_id": "p03-new-year-countdown",
+      "short_id": "wu3-LWajdXc"
     }
   ],
   "channel_id": "UCCL3F-0IyQvrRinkO_IaB-w",
