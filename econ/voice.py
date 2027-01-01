@@ -11,6 +11,7 @@ Shorts' captions). Writes to --out:
 """
 import argparse
 import asyncio
+import time
 import os
 import subprocess
 import wave
@@ -23,6 +24,8 @@ SR = 44100
 FPS = 25
 LEAD, GAP, TAIL = 3.0, 0.35, 2.4  # title card, pause between lines, end
 SECTION_PAUSE = 0.5
+TTS_TRIES = 8
+TTS_WAIT = [10, 20, 40, 60, 120, 180, 300]  # seconds before each new try of the same line (about 12 minutes in all)
 VOICES = {"A": ("en-US-AndrewNeural", "+4%"), "B": ("en-US-AvaNeural", "+6%")}
 
 
@@ -129,7 +132,10 @@ def main():
         wav = os.path.join(a.out, f"line{i:03d}.wav")
         audio, words = None, None
         if not a.offline:
-            for attempt in range(4):
+            for attempt in range(TTS_TRIES):
+                if attempt:
+                    # the free voice service sometimes drops connections for a few minutes: wait longer each time
+                    time.sleep(TTS_WAIT[min(attempt - 1, len(TTS_WAIT) - 1)])
                 try:
                     words = tts(ln["text"], voice, rate, wav)
                     audio, off = trim(read_wav(wav))
